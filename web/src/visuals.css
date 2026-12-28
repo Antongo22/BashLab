@@ -125,3 +125,7 @@
 .v-example pre.v-file{background:#1d2b45;border-left:3px solid #65e2bd;color:#a7f3d0;padding:.45em .8em;line-height:1.35}
 .v-example pre.v-file:last-child{margin-bottom:0}
 .v-example pre:has(+.v-file){margin-bottom:.4em}
+.v-log-columns{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.8em}
+.v-log-columns pre.v-file{padding:.5em;min-height:6.4em;font-size:.88em}
+#vCommand{margin:0 0 .8em;line-height:1.45}
+@media (max-width:520px){.v-log-columns{grid-template-columns:1fr}.v-log-columns pre.v-file{min-height:0}}

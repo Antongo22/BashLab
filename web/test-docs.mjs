@@ -25,6 +25,7 @@ try {
  assert.equal(lessonPlan[18].visual.type,'streams')
  assert.equal(lessonPlan[21].visual.type,'loop')
  assert.equal(lessonPlan[24].visual.type,'while')
+ assert.equal(lessonPlan[27].visual.type,'logs')
  assert.equal(new Set(full.map(address)).size,full.length)
  assert.equal(lessonPlan.filter(page=>page.tab==='С нуля').length,15)
  assert.equal(new Set(lessonPlan.map(address)).size,45)
@@ -172,6 +173,43 @@ done < hosts.txt`
     assert.equal($('vPrinted').textContent,'node=blue')
     $('vPrev').click()
     assert.ok($('vPrev').disabled)
+   }finally{rmSync(cwd,{recursive:true,force:true})}
+  }
+  if(page.visual.type==='logs'){
+   const cwd=mkdtempSync(join(tmpdir(),'bashlab-logs-'))
+   try{
+    const inputs=['503 /plan\n200 /home\n500 /api\n503 /plan','499 /a\n500 /b\n599 /b\n600 /c','200 /500']
+    for(const [i,input] of inputs.entries()){
+     writeFileSync(join(cwd,'access.log'),input+'\n')
+     for(const sorting of ['on','off']){
+      $('vReset').click()
+      d.querySelector(`[data-journal="${i}"]`).click()
+      d.querySelector(`[data-sorting="${sorting}"]`).click()
+      const commands=["awk '$1 >= 500 && $1 < 600 {print $2}' access.log",
+       ...(sorting==='on'?['sort']:[]),'uniq -c',"awk '{print $1, $2}'"]
+      let expected=input
+      for(const [j,command] of commands.entries()){
+       if(j)$('vNext').click()
+       assert.equal($('vCommand').textContent,command)
+       assert.equal($('vInput').textContent,expected||'(пусто)')
+       const run=spawnSync('bash',['-o','pipefail','-c',commands.slice(0,j+1).join(' | ')],{
+        cwd,encoding:'utf8',env:{PATH:process.env.PATH,LC_ALL:'C'},timeout:3000
+       })
+       assert.equal(run.status,0,run.stderr)
+       expected=run.stdout.trimEnd()
+       // BSD uniq aligns counts differently from GNU uniq on the Linux lab.
+       if(command==='uniq -c')expected=expected.replace(/^ *(\d+)/gm,(_,n)=>n.padStart(7))
+       assert.equal($('vResult').textContent,expected||'(пусто)')
+      }
+      assert.ok($('vNext').disabled)
+     }
+    }
+    $('vReset').click()
+    assert.ok($('vPrev').disabled)
+    d.dispatchEvent(new w.KeyboardEvent('keydown',{key:'ArrowDown'}))
+    assert.equal($('vCommand').textContent,'sort')
+    $('vPrev').click()
+    assert.equal($('vResult').textContent,'/plan\n/api\n/plan')
    }finally{rmSync(cwd,{recursive:true,force:true})}
   }
   if(page.visual.type==='pipeline'){

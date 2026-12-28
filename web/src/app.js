@@ -174,6 +174,7 @@ function renderReading(){
      <button id="docBasics" class="secondary">С нуля</button>
      <button id="docExample" class="secondary">${icon(BookOpenText,16)}Пример по шагам</button>
      <button id="docMistake">${icon(Lightbulb,16)}Частая ошибка</button>
+     ${n===8?'<button id="docLogs" class="secondary">Конвейер по шагам</button>':''}
      ${n===7?'<button id="docWhile" class="secondary">Опыт с while и read</button>':''}
      ${n===6?'<button id="docLoop" class="secondary">Опыт с for, $@ и $*</button>':''}
      ${n===5?'<button id="docStreams" class="secondary">Опыт с stdout и stderr</button>':''}
@@ -189,6 +190,7 @@ function renderReading(){
     <div class="sample-output">${md.render(outputs)}</div>
     <div class="tip">${icon(Info,18)}<div>${md.renderInline(tip)}</div></div>`)
   click('docBasics',()=>$('tabs').children[1].click())
+  if(n===8)click('docLogs',()=>docs.example(8,2))
   if(n===7)click('docWhile',()=>docs.example(7,2))
   if(n===6)click('docLoop',()=>docs.example(6,2))
   if(n===5)click('docStreams',()=>docs.example(5,2))

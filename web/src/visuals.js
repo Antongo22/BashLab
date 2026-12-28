@@ -1,3 +1,4 @@
+import {journals,logSteps} from './logs.js'
 import {Copy,ChevronLeft,ChevronRight,RotateCcw,Check,ArrowRight} from 'lucide'
 
 // The five presets use default IFS and a directory with only a.log and b.log.
@@ -110,6 +111,23 @@ export function setupVisuals({icon,esc,formatCode,progress}){
        <small>hosts.txt</small><pre id="vHosts" class="v-file"></pre>
        <small id="vRead"></small><pre id="vTest" class="v-file"></pre>
        <small>stdout к этому шагу</small><pre id="vPrinted" class="v-file"></pre>
+     </div>
+     <div id="vStatus" aria-live="polite"></div></div>`)
+   case 'logs':return pane('Конвейер · access.log',`<div class="v-body">
+     ${choice('journal',journals.map(([title],i)=>[i,title]))}
+     <div class="v-pair">Сортировка${choice('sorting',[['on','С sort'],['off','Без sort']])}</div>
+     <div class="v-pair"><strong id="vStage"></strong>
+       <div class="v-bar">
+        <button id="vPrev" aria-label="Предыдущий этап" title="Предыдущий этап (↑)">${icon(ChevronLeft,18)}</button>
+        <button id="vNext" aria-label="Следующий этап" title="Следующий этап (↓)">${icon(ChevronRight,18)}</button>
+       </div>
+     </div>
+     <div class="v-example" aria-live="polite">
+       <pre id="vCommand"></pre>
+       <div class="v-log-columns">
+        <div><small id="vSource"></small><pre class="v-file" id="vInput"></pre></div>
+        <div><small>Вывод · stdout</small><pre class="v-file" id="vResult"></pre></div>
+       </div>
      </div>
      <div id="vStatus" aria-live="polite"></div></div>`)
    case 'pipeline':return pane('Статус конвейера',`<div class="v-body">
@@ -270,6 +288,38 @@ export function setupVisuals({icon,esc,formatCode,progress}){
    for(const el of items('tail'))el.onclick=()=>choose(sample,el.dataset.tail,step)
    $('vReset').onclick=()=>choose(0,'on',0)
    choose(0,'on',0)
+  }
+  if(v.type==='logs'){
+   let journal,sorting,steps,index
+   function showStage(pos){
+    index=Math.max(0,Math.min(pos,steps.length-1))
+    const {command,input,output,note}=steps[index]
+    set('vStage',`Этап ${index+1} из ${steps.length}`)
+    set('vCommand',command)
+    set('vSource',index?'Ввод · stdin':'Файл · access.log')
+    set('vInput',input||'(пусто)')
+    set('vResult',output||'(пусто)')
+    set('vStatus',note)
+    $('vPrev').disabled=index===0
+    $('vNext').disabled=index===steps.length-1
+   }
+   function choose(sample,mode,keepStage){
+    const command=keepStage?steps[index].command:null
+    journal=sample
+    sorting=mode
+    mark('journal',journal)
+    mark('sorting',sorting)
+    steps=logSteps(journals[journal][1],sorting==='on')
+    const pos=steps.findIndex(step=>step.command===command)
+    showStage(pos>=0?pos:command==='sort'?1:0)
+   }
+   move=delta=>{showStage(index+delta);return true}
+   $('vNext').onclick=()=>move(1)
+   $('vPrev').onclick=()=>move(-1)
+   for(const el of items('journal'))el.onclick=()=>choose(+el.dataset.journal,sorting,true)
+   for(const el of items('sorting'))el.onclick=()=>choose(journal,el.dataset.sorting,true)
+   $('vReset').onclick=()=>choose(0,'on',false)
+   choose(0,'on',false)
   }
   if(v.type==='pipeline'){
    let sample,rule

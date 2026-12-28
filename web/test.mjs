@@ -116,7 +116,21 @@ try {
    assert.ok($('vNext').disabled)
    $('docClose').click()
   }
-  if(i===7)assert.ok(sample.includes('503 /plan\n200 /home\n500 /api\n503 /plan'))
+  if(i===7){
+   $('docLogs').click()
+   assert.ok(sample.includes($('vInput').textContent))
+   $('vNext').click()
+   $('vNext').click()
+   assert.equal($('vCommand').textContent,'uniq -c')
+   d.querySelector('[data-sorting="off"]').click()
+   assert.equal($('vCommand').textContent,'uniq -c')
+   $('vNext').click()
+   assert.equal($('vResult').textContent,'1 /plan\n1 /api\n1 /plan')
+   d.querySelector('[data-sorting="on"]').click()
+   assert.equal($('vResult').textContent,'1 /api\n2 /plan')
+   assert.ok(output.includes($('vResult').textContent))
+   $('docClose').click()
+  }
   if(i===8)assert.ok(output.includes('Код выхода 1'))
   if(i===14)assert.ok(sample.includes('$2 = v2')&&sample.includes('releases/v3/health'))
   for(const name of Array.from($('fileTabs').children).map(b=>b.title)){
@@ -138,6 +152,11 @@ try {
   }
   if(i===6){
    for(const value of ['while IFS= read -r line','|| [[ -n $line ]]','continue','done < hosts.txt','[  lab\\one  ]']){
+    assert.ok($('reading').textContent.includes(value),value)
+   }
+  }
+  if(i===7){
+   for(const value of ['конвейер |','$0','$1 >= 500 && $1 < 600','/plan\n/api\n/plan','/api\n/plan\n/plan','uniq -c','print $1, $2']){
     assert.ok($('reading').textContent.includes(value),value)
    }
   }
