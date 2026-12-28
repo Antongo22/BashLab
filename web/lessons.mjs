@@ -1,3 +1,4 @@
+import {streams} from './src/streams.js'
 import {comparisons} from './src/comparisons.js'
 import {execFileSync} from 'node:child_process'
 import {writeFileSync} from 'node:fs'
@@ -60,6 +61,7 @@ course.forEach(([label,mins,summary,steps,,tip],i)=>{
   '## Теория','### С нуля · '+intro,concept,block(code),'Вывод примера',fence('text',stdout),why,
   '**Проверь себя.** '+ask,'**Ответ.** '+answerIntro,
   ...(id==='04'?[comparisons]:[]),
+  ...(id==='05'?[streams]:[]),
   '### '+title,lead,block(lines.map(row=>row[0]).join('\n')),
   ...lines.map(([,explanation],j)=> (j+1)+'. '+explanation),
   detail,'### '+error,'До исправления',block(before),'После исправления',block(after),result,

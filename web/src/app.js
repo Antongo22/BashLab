@@ -174,6 +174,7 @@ function renderReading(){
      <button id="docBasics" class="secondary">С нуля</button>
      <button id="docExample" class="secondary">${icon(BookOpenText,16)}Пример по шагам</button>
      <button id="docMistake">${icon(Lightbulb,16)}Частая ошибка</button>
+     ${n===5?'<button id="docStreams" class="secondary">Опыт с stdout и stderr</button>':''}
      ${n===4?'<button id="docPort" class="secondary">Опыт с =~ и &lt;=</button>':''}
      ${n===2?'<button id="docRedirect" class="secondary">Опыт с &gt; и &gt;&gt;</button>':''}
     </div>
@@ -186,6 +187,7 @@ function renderReading(){
     <div class="sample-output">${md.render(outputs)}</div>
     <div class="tip">${icon(Info,18)}<div>${md.renderInline(tip)}</div></div>`)
   click('docBasics',()=>$('tabs').children[1].click())
+  if(n===5)click('docStreams',()=>docs.example(5,2))
   if(n===4)click('docPort',()=>docs.example(4,2))
   if(n===2)click('docRedirect',()=>docs.example(2,2))
   if(overrides)click('editInput',()=>$('opt-params').click())

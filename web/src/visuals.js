@@ -17,6 +17,15 @@ export function setupVisuals({icon,esc,formatCode,progress}){
     <div class="v-wrong"><b>До исправления</b><pre>${formatCode(v.before)}</pre></div>
     <div class="v-right"><b>После исправления</b><pre>${formatCode(v.after)}</pre></div>
     <div class="v-outcome">${icon(Check,19)}${esc(v.result)}</div></div>`
+   case 'streams':return pane('Вывод в два файла',`<div class="v-body">
+     <div class="v-pair">stdin${choice('input',[['empty','Пустая строка'],['name','Anna']])}</div>
+     <div class="v-pair">При ошибке${choice('channel',[['out','Без перенаправления'],['err','С >&2']])}</div>
+     <div class="v-example" aria-live="polite">
+       <small id="vBranch"></small><pre id="vPrint"></pre>
+       <small>stdout → result.txt</small><pre class="v-file" id="vOut"></pre>
+       <small>stderr → errors.txt</small><pre class="v-file" id="vErr"></pre>
+     </div>
+     <div id="vStatus" aria-live="polite"></div></div>`)
    case 'port':return pane('Первый аргумент',`<div class="v-body">
      ${choice('port',[['1','1'],['8080','8080'],['65535','65535'],['65536','65536'],['08','08'],['abc1','abc1'],['','Нет аргумента']])}
      <div class="v-example" aria-live="polite">
@@ -83,6 +92,25 @@ export function setupVisuals({icon,esc,formatCode,progress}){
    for(const btn of items('frame'))btn.onclick=()=>paint(+btn.dataset.frame)
    for(const line of items('line'))line.onclick=()=>paint(steps.findIndex(([a,b])=>+line.dataset.line>=a&&+line.dataset.line<=b))
    paint(0)
+  }
+  if(v.type==='streams'){
+   let input,channel
+   function paint(source,target){
+    input=source
+    channel=target
+    mark('input',input)
+    mark('channel',channel)
+    const empty=input==='empty',redirect=channel==='err'
+    set('vBranch',empty?'Сработало условие -z':'Имя непустое, ветка ошибки пропущена')
+    set('vPrint',empty?"printf 'empty\\n'"+(redirect?' >&2':''):"printf 'owner=%s\\n' \"$name\"")
+    set('vOut',!empty?'owner=Anna':redirect?'(пусто)':'empty')
+    set('vErr',empty&&redirect?'empty':'(пусто)')
+    set('vStatus',!empty?'Код 0 · Результат в stdout.':redirect?'Код 1 · Верно, сообщение в stderr.':'Код 1 · Ошибка проверки, empty попало в stdout.')
+   }
+   for(const el of items('input'))el.onclick=()=>paint(el.dataset.input,channel)
+   for(const el of items('channel'))el.onclick=()=>paint(input,el.dataset.channel)
+   $('vReset').onclick=()=>paint('empty','out')
+   paint('empty','out')
   }
   if(v.type==='port'){
    function paint(port){

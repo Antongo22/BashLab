@@ -89,7 +89,14 @@ try {
    assert.match($('vRange').textContent,/Пропускаем/)
    $('docClose').click()
   }
-  if(i===4)assert.ok(sample.includes('stdin')&&sample.includes('Anna'))
+  if(i===4){
+   assert.ok(sample.includes('stdin')&&sample.includes('Anna'))
+   $('docStreams').click()
+   assert.equal($('vOut').textContent,'empty')
+   d.querySelector('[data-channel="err"]').click()
+   assert.equal($('vErr').textContent,'empty')
+   $('docClose').click()
+  }
   if(i===5)assert.ok(sample.includes('$2 = api v2'))
   if(i===6)assert.ok(sample.includes('blue\n\ngreen'))
   if(i===7)assert.ok(sample.includes('503 /plan\n200 /home\n500 /api\n503 /plan'))
@@ -102,6 +109,11 @@ try {
   $('docBasics').click()
   assert.match($('reading').querySelector('h3').textContent,/С нуля/)
   assert.match($('reading').textContent,/Проверь себя/)
+  if(i===4){
+   for(const value of ['1>&2','2>&1','2>> errors.txt','stdout','stderr','exit 1']){
+    assert.ok($('reading').textContent.includes(value),value)
+   }
+  }
   const check=$('reading').querySelector('details.self-check')
   assert.ok(!check.open&&check.querySelector('p').textContent.trim())
   check.querySelector('summary').click()

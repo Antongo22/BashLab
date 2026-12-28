@@ -20,6 +20,7 @@ try {
  assert.equal(lessonPlan.length,45)
  assert.equal(lessonPlan[9].visual.type,'redirect')
  assert.equal(lessonPlan[14].visual.type,'port')
+ assert.equal(lessonPlan[18].visual.type,'streams')
  assert.equal(new Set(full.map(address)).size,full.length)
  assert.equal(lessonPlan.filter(page=>page.tab==='С нуля').length,15)
  assert.equal(new Set(lessonPlan.map(address)).size,45)
@@ -39,6 +40,25 @@ try {
     line.click()
     assert.ok(line.classList.contains('marked'),page.title+' line '+i)
    }
+  }
+  if(page.visual.type==='streams'){
+   const solution=read('../solutions/05/task.sh')
+   for(const input of ['empty','name']){
+    d.querySelector(`[data-input="${input}"]`).click()
+    for(const channel of ['out','err']){
+     d.querySelector(`[data-channel="${channel}"]`).click()
+     const code=channel==='out'?solution.replace(' >&2',''):solution
+     const run=spawnSync('bash',['-c',code],{input:input==='empty'?'\n':'Anna\n',encoding:'utf8'})
+     assert.equal(run.status,input==='empty'?1:0)
+     assert.equal($('vOut').textContent,run.stdout.trimEnd()||'(пусто)')
+     assert.equal($('vErr').textContent,run.stderr.trimEnd()||'(пусто)')
+     assert.ok($('vStatus').textContent.startsWith('Код '+run.status))
+     assert.ok(code.includes($('vPrint').textContent))
+    }
+   }
+   $('vReset').click()
+   assert.equal($('vOut').textContent,'empty')
+   assert.equal($('vErr').textContent,'(пусто)')
   }
   if(page.visual.type==='port'){
    const choices=d.querySelectorAll('[data-port]')
