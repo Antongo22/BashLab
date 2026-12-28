@@ -1,3 +1,4 @@
+import {argumentTheory} from './src/arguments.js'
 import {streams} from './src/streams.js'
 import {comparisons} from './src/comparisons.js'
 import {execFileSync} from 'node:child_process'
@@ -62,6 +63,7 @@ course.forEach(([label,mins,summary,steps,,tip],i)=>{
   '**Проверь себя.** '+ask,'**Ответ.** '+answerIntro,
   ...(id==='04'?[comparisons]:[]),
   ...(id==='05'?[streams]:[]),
+  ...(id==='06'?[argumentTheory]:[]),
   '### '+title,lead,block(lines.map(row=>row[0]).join('\n')),
   ...lines.map(([,explanation],j)=> (j+1)+'. '+explanation),
   detail,'### '+error,'До исправления',block(before),'После исправления',block(after),result,

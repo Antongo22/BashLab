@@ -1,5 +1,15 @@
 import {Copy,ChevronLeft,ChevronRight,RotateCcw,Check,ArrowRight} from 'lucide'
 
+// The five presets use default IFS and a directory with only a.log and b.log.
+const loopInputs=[
+ ['web "api v2" db',['web','api v2','db']],
+ ['a "" b',['a','','b']],
+ ['"*" web web',['*','web','web']],
+ ['""',['']],
+ ['Нет аргументов',[]]
+]
+const loopRules=['"$@"','"$*"','$@','$*']
+
 // All examples are local to the slide. Only the editor calls the lab runner.
 export function setupVisuals({icon,esc,formatCode,progress}){
  const $=id=>document.getElementById(id)
@@ -44,10 +54,24 @@ export function setupVisuals({icon,esc,formatCode,progress}){
        <pre class="v-file" id="vAppend"></pre>
      </div>
      <div id="vStatus" aria-live="polite"></div></div>`)
-   case 'experiment':return pane(v.pipeline?'Статус конвейера':'Аргументы в цикле',`<div class="v-body">
-     <div class="v-pair">${v.pipeline?'Файл input':'На входе'}${choice('sample',v.pipeline?[['a','Нет файла'],['b','Есть файл']]:[['a','"team one" ops'],['b','a "" b']])}</div>
-     <div class="v-pair">${v.pipeline?'pipefail':'for x in'}${choice('rule',v.pipeline?[['off','выкл'],['on','вкл']]:[['off','"$*"'],['on','"$@"'],['bare','$@']])}</div>
-     <div class="v-strip"><div>${v.pipeline?'cat | sort':'Элементы'}<b id="vMatch"></b></div>${icon(ArrowRight,19)}<div>${v.pipeline?'Код выхода':'Проходов'}<b id="vValue"></b></div></div>
+   case 'loop':return pane('Аргументы запуска',`<div class="v-body">
+     ${choice('args',loopInputs.map(([label],i)=>[i,label]))}
+     <div class="v-pair">for service in ${choice('expansion',loopRules.map((label,i)=>[i,label]))}</div>
+     <div class="v-pair"><strong id="vPass"></strong>
+       <div class="v-bar">
+        <button id="vPrev" aria-label="Предыдущий проход" title="Предыдущий проход (↑)">${icon(ChevronLeft,18)}</button>
+        <button id="vNext" aria-label="Следующий проход" title="Следующий проход (↓)">${icon(ChevronRight,18)}</button>
+       </div>
+     </div>
+     <div class="v-example" aria-live="polite">
+       <pre id="vLoop"></pre><small id="vCurrent"></small>
+       <pre class="v-file" id="vPrinted"></pre>
+     </div>
+     <div id="vStatus" aria-live="polite"></div></div>`)
+   case 'pipeline':return pane('Статус конвейера',`<div class="v-body">
+     <div class="v-pair">Файл input${choice('sample',[['a','Нет файла'],['b','Есть файл']])}</div>
+     <div class="v-pair">pipefail${choice('rule',[['off','выкл'],['on','вкл']])}</div>
+     <div class="v-strip"><div>cat | sort<b id="vMatch"></b></div>${icon(ArrowRight,19)}<div>Код выхода<b id="vValue"></b></div></div>
      <div id="vStatus" aria-live="polite"></div></div>`)
    case 'progress':{
     const done=progress()
@@ -138,22 +162,48 @@ export function setupVisuals({icon,esc,formatCode,progress}){
    $('vReset').onclick=()=>paint(1)
    paint(2)
   }
-  if(v.type==='experiment'){
+  if(v.type==='loop'){
+   let sample,rule,words,step
+   function showStep(index){
+    step=Math.max(0,Math.min(index,words.length-1))
+    set('vPass',words.length?`Проход ${step+1} из ${words.length}`:'0 проходов')
+    set('vCurrent',words.length?`service = "${words[step]}" · Вывод к этому шагу`:'Тело цикла пропущено')
+    set('vPrinted',words.length?words.slice(0,step+1).map(word=>'['+word+']').join('\n'):'(нет вывода)')
+    $('vPrev').disabled=step===0
+    $('vNext').disabled=step+1>=words.length
+   }
+   function choose(input,expansion){
+    sample=input
+    rule=expansion
+    mark('args',sample)
+    mark('expansion',rule)
+    const args=loopInputs[sample][1]
+    words=rule===0?args:rule===1?[args.join(' ')]:
+     args.flatMap(arg=>arg==='*'?['a.log','b.log']:arg.split(' ').filter(Boolean))
+    set('vLoop',`for service in ${loopRules[rule]}; do\n    printf "[%s]\\n" "$service"\ndone`)
+    set('vStatus',rule===0?(args.length?'Каждому аргументу соответствует один проход.':'Список пуст. Перебирать нечего.'):
+     rule===1?(args.join(' ')?'Имена соединены в одну строку через пробел.':'Получилась одна пустая строка.'):
+     args.includes('*')?'Вместо * Bash подставил оба имени файла из папки.':
+     args.includes('')?'Пустое значение без кавычек исчезло.':
+     args.length?'Bash разделил api v2 на два слова.':'Аргументов нет, список пуст.')
+    showStep(0)
+   }
+   move=delta=>{showStep(step+delta);return true}
+   $('vNext').onclick=()=>move(1)
+   $('vPrev').onclick=()=>move(-1)
+   for(const el of items('args'))el.onclick=()=>choose(+el.dataset.args,rule)
+   for(const el of items('expansion'))el.onclick=()=>choose(sample,+el.dataset.expansion)
+   $('vReset').onclick=()=>choose(0,0)
+   choose(0,0)
+  }
+  if(v.type==='pipeline'){
    let sample,rule
    function paint(){
     mark('sample',sample);mark('rule',rule)
-    if(v.pipeline){
-     const error=sample==='a'
-     set('vMatch',error?'1 | 0':'0 | 0')
-     set('vValue',error&&rule==='on'?'1':'0')
-     set('vStatus',!error?'Обе команды завершились успешно.':rule==='on'?'Код cat сообщает о сбое всего конвейера.':'Код sort скрывает ошибку чтения.')
-    }else{
-     const args=sample==='a'?['team one','ops']:['a','','b']
-     const words=rule==='on'?args:rule==='off'?[args.join(' ')]:args.join(' ').split(/ +/)
-     set('vMatch',words.map(x=>'['+x+']').join(' '))
-     set('vValue',words.length)
-     set('vStatus',rule==='on'?'Каждый аргумент сохранён.':rule==='off'?'Все аргументы объединены в одну строку.':'Bash повторно разделил текст по пробелам.')
-    }
+    const error=sample==='a'
+    set('vMatch',error?'1 | 0':'0 | 0')
+    set('vValue',error&&rule==='on'?'1':'0')
+    set('vStatus',!error?'Обе команды завершились успешно.':rule==='on'?'Код cat сообщает о сбое всего конвейера.':'Код sort скрывает ошибку чтения.')
    }
    for(const el of items('sample'))el.onclick=()=>{sample=el.dataset.sample;paint()}
    for(const el of items('rule'))el.onclick=()=>{rule=el.dataset.rule;paint()}

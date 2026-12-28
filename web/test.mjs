@@ -97,7 +97,14 @@ try {
    assert.equal($('vErr').textContent,'empty')
    $('docClose').click()
   }
-  if(i===5)assert.ok(sample.includes('$2 = api v2'))
+  if(i===5){
+   assert.ok(sample.includes('$2 = api v2'))
+   $('docLoop').click()
+   assert.equal($('vPass').textContent,'Проход 1 из 3')
+   d.querySelector('[data-expansion="1"]').click()
+   assert.equal($('vPrinted').textContent,'[web api v2 db]')
+   $('docClose').click()
+  }
   if(i===6)assert.ok(sample.includes('blue\n\ngreen'))
   if(i===7)assert.ok(sample.includes('503 /plan\n200 /home\n500 /api\n503 /plan'))
   if(i===8)assert.ok(output.includes('Код выхода 1'))
@@ -111,6 +118,11 @@ try {
   assert.match($('reading').textContent,/Проверь себя/)
   if(i===4){
    for(const value of ['1>&2','2>&1','2>> errors.txt','stdout','stderr','exit 1']){
+    assert.ok($('reading').textContent.includes(value),value)
+   }
+  }
+  if(i===5){
+   for(const value of ['"$@"','"$*"','"$service"','args=""','for service in','[api v2]']){
     assert.ok($('reading').textContent.includes(value),value)
    }
   }

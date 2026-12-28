@@ -2,7 +2,9 @@ import {spawnSync} from 'node:child_process'
 import {terms} from './src/terms.js'
 import {JSDOM} from 'jsdom'
 import assert from 'node:assert/strict'
-import {readFileSync} from 'node:fs'
+import {readFileSync,mkdtempSync,writeFileSync,rmSync} from 'node:fs'
+import {join} from 'node:path'
+import {tmpdir} from 'node:os'
 import {setTimeout as delay} from 'node:timers/promises'
 import {full,lessonPlan,sections,address} from './src/deck.js'
 
@@ -21,6 +23,7 @@ try {
  assert.equal(lessonPlan[9].visual.type,'redirect')
  assert.equal(lessonPlan[14].visual.type,'port')
  assert.equal(lessonPlan[18].visual.type,'streams')
+ assert.equal(lessonPlan[21].visual.type,'loop')
  assert.equal(new Set(full.map(address)).size,full.length)
  assert.equal(lessonPlan.filter(page=>page.tab==='С нуля').length,15)
  assert.equal(new Set(lessonPlan.map(address)).size,45)
@@ -85,14 +88,52 @@ try {
    $('vReset').click()
    assert.equal($('vAppend').textContent,'ready')
   }
-  if(page.visual.type==='experiment'){
-   const pipe=page.visual.pipeline
+  if(page.visual.type==='loop'){
+   const cwd=mkdtempSync(join(tmpdir(),'bashlab-loop-'))
+   try{
+    for(const file of ['a.log','b.log'])writeFileSync(join(cwd,file),'')
+    const inputs=[['web','api v2','db'],['a','','b'],['*','web','web'],[''],[]]
+    const rules=['"$@"','"$*"','$@','$*']
+    for(const [i,args] of inputs.entries()){
+     d.querySelector(`[data-args="${i}"]`).click()
+     for(const [j,rule] of rules.entries()){
+      d.querySelector(`[data-expansion="${j}"]`).click()
+      const code=`for service in ${rule}; do\n    printf "[%s]\\n" "$service"\ndone`
+      assert.equal($('vLoop').textContent,code)
+      const run=spawnSync('bash',['--noprofile','--norc','-c',code,'task.sh',...args],{
+       cwd,encoding:'utf8',env:{PATH:process.env.PATH,LC_ALL:'C'},timeout:3000
+      })
+      assert.equal(run.status,0,run.stderr)
+      const lines=run.stdout?run.stdout.trimEnd().split('\n'):[]
+      for(const [k,line] of lines.entries()){
+       if(k)$('vNext').click()
+       assert.equal($('vPass').textContent,`Проход ${k+1} из ${lines.length}`)
+       assert.equal($('vPrinted').textContent,lines.slice(0,k+1).join('\n'))
+       assert.ok($('vCurrent').textContent.startsWith(`service = "${line.slice(1,-1)}"`))
+      }
+      if(!lines.length){
+       assert.equal($('vPass').textContent,'0 проходов')
+       assert.equal($('vPrinted').textContent,'(нет вывода)')
+       assert.ok($('vPrev').disabled)
+      }
+      assert.ok($('vNext').disabled)
+     }
+    }
+    $('vReset').click()
+    assert.equal($('vPass').textContent,'Проход 1 из 3')
+    d.dispatchEvent(new w.KeyboardEvent('keydown',{key:'ArrowDown'}))
+    assert.equal($('vPrinted').textContent,'[web]\n[api v2]')
+    $('vPrev').click()
+    assert.equal($('vPrinted').textContent,'[web]')
+   }finally{rmSync(cwd,{recursive:true,force:true})}
+  }
+  if(page.visual.type==='pipeline'){
    d.querySelector('[data-rule="on"]').click()
-   assert.equal($('vValue').textContent,pipe?'1':'2')
+   assert.equal($('vValue').textContent,'1')
    d.querySelector('[data-sample="b"]').click()
-   assert.equal($('vValue').textContent,pipe?'0':'3')
+   assert.equal($('vValue').textContent,'0')
    $('vReset').click()
-   assert.equal($('vValue').textContent,pipe?'0':'1')
+   assert.equal($('vValue').textContent,'0')
   }
   $('docNext').click()
  }
