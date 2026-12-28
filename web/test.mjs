@@ -154,6 +154,16 @@ try {
    assert.equal($('vFlags').textContent,'-rwxr-x---')
    $('docClose').click()
   }
+  if(i===10){
+   $('docConfig').click()
+   d.querySelector('[data-config="1"]').click()
+   $('vNext').click()
+   assert.equal($('vStaged').textContent,'PORT=81')
+   assert.equal($('vFound').textContent,'found=1')
+   $('vNext').click()
+   assert.equal($('vStaged').textContent,'PORT=81')
+   $('docClose').click()
+  }
   if(i===14)assert.ok(sample.includes('$2 = v2')&&sample.includes('releases/v3/health'))
   for(const name of Array.from($('fileTabs').children).map(b=>b.title)){
    Array.from($('fileTabs').children).find(b=>b.title===name).click()
@@ -189,6 +199,11 @@ try {
   }
   if(i===9){
    for(const value of ['2² = 4','2¹ = 2','2⁰ = 1','-rw-------','-rw-r--r--','-rwxr-x---','chmod go-r','chmod u+x','каталога']){
+    assert.ok($('reading').textContent.includes(value),value)
+   }
+  }
+  if(i===10){
+   for(const value of ['[[ $line == PORT=* ]]','DB_PORT=80','found=1','(( found == 0 ))','>> app.new','mv app.new app.conf']){
     assert.ok($('reading').textContent.includes(value),value)
    }
   }

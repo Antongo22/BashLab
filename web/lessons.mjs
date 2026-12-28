@@ -1,3 +1,4 @@
+import {configTheory} from './src/config-theory.js'
 import {permissionsTheory} from './src/permissions-theory.js'
 import {functionTheory} from './src/functions.js'
 import {logTheory} from './src/log-theory.js'
@@ -72,6 +73,7 @@ course.forEach(([label,mins,summary,steps,,tip],i)=>{
   ...(id==='08'?[logTheory(samples[id],block,fence,inline)]:[]),
   ...(id==='09'?[functionTheory(block,fence)]:[]),
   ...(id==='10'?[permissionsTheory(block,fence,inline)]:[]),
+  ...(id==='11'?[configTheory(block,fence)]:[]),
   '### '+title,lead,block(lines.map(row=>row[0]).join('\n')),
   ...lines.map(([,explanation],j)=> (j+1)+'. '+explanation),
   detail,'### '+error,'До исправления',block(before),'После исправления',block(after),result,

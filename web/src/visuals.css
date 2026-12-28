@@ -148,3 +148,6 @@
 .v-mode small{color:#b4c6df;margin-bottom:.3em}
 .v-mode strong{white-space:nowrap;font:600 1.16em var(--mono);color:#a7f3d0}
 @media (max-width:520px){.v-rights{font-size:.77em}.v-mode strong{font-size:1.13em}}
+.v-example:has(#vFound) .v-pair{margin-bottom:.65em}
+#vFound,#vConfigAction{font:500 .9em var(--mono);overflow-wrap:anywhere}
+#vFound{color:#ffda8b}

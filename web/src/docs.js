@@ -150,7 +150,7 @@ export function setupDocs({icon,esc,openLesson,current,progress,results}){
   $('docPresent').querySelector('span').textContent=presentLabel
   $('docPresent').title=presentLabel
   $('docPresent').setAttribute('aria-label',presentLabel)
-  $('docStepKeys').hidden=!['scene','walk','loop','while','logs','probe'].includes(item.visual.type)
+  $('docStepKeys').hidden=!['scene','walk','loop','while','logs','probe','config'].includes(item.visual.type)
   root.querySelector('.d-breadcrumb').textContent=paced()?'Лекция · 90 мин':'Документация'
   if($('docDeep'))$('docDeep').onclick=()=>expandTopic(show)
   return paced()?chapter().title+' · '+item.tab:item.tab+' · '+num(group.indexOf(item)+1)+' / '+num(group.length)

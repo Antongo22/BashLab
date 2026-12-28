@@ -28,6 +28,7 @@ try {
  assert.equal(lessonPlan[27].visual.type,'logs')
  assert.equal(lessonPlan[29].visual.type,'probe')
  assert.equal(lessonPlan[31].visual.type,'permissions')
+ assert.equal(lessonPlan[33].visual.type,'config')
  assert.equal(new Set(full.map(address)).size,full.length)
  assert.equal(lessonPlan.filter(page=>page.tab==='С нуля').length,15)
  assert.equal(new Set(lessonPlan.map(address)).size,45)
@@ -283,6 +284,55 @@ done < hosts.txt`
     }
     $('vReset').click()
     assert.equal($('vMode').textContent,'644')
+   }finally{rmSync(cwd,{recursive:true,force:true})}
+  }
+  if(page.visual.type==='config'){
+   const cwd=mkdtempSync(join(tmpdir(),'bashlab-config-'))
+   const script=read('../solutions/11/task.sh')
+   const cases=[
+    ['9000','# PORT=80\nPORT=80\nDB_PORT=80','# PORT=80\nPORT=9000\nDB_PORT=80'],
+    ['81','PORT=1\nPORT=2\nX=Y','PORT=81\nX=Y'],
+    ['42','NAME=api','NAME=api\nPORT=42']
+   ]
+   try{
+    for(const [i,[port,input,expected]] of cases.entries()){
+     writeFileSync(join(cwd,'app.conf'),input+'\n')
+     d.querySelector(`[data-config="${i}"]`).click()
+     for(const pass of [1,2]){
+      d.querySelector(`[data-run="${pass}"]`).click()
+      const before=read(join(cwd,'app.conf')).trimEnd()
+      assert.equal($('vPort').textContent,'$1 = '+port)
+      assert.equal($('vOriginal').textContent,before)
+      assert.equal($('vStaged').textContent,'(пусто)')
+      assert.equal($('vFound').textContent,'found=0')
+      const run=spawnSync('bash',['--noprofile','--norc','-c',script,'task.sh',port],{
+       cwd,encoding:'utf8',timeout:3000,env:{PATH:process.env.PATH}
+      })
+      assert.equal(run.status,0,run.stderr)
+      assert.equal(read(join(cwd,'app.conf')),expected+'\n')
+      assert.throws(()=>read(join(cwd,'app.new')),{code:'ENOENT'})
+      const lines=before.split('\n')
+      const first=lines.findIndex(line=>line.startsWith('PORT='))
+      for(const k of lines.keys()){
+       $('vNext').click()
+       assert.equal($('vOriginal').textContent,before)
+       assert.equal($('vFound').textContent,first>=0&&k>=first?'found=1':'found=0')
+      }
+      assert.equal($('vStaged').textContent,first===-1?before:expected)
+      $('vNext').click()
+      assert.equal($('vOriginal').textContent,before)
+      assert.equal($('vStaged').textContent,expected)
+      $('vNext').click()
+      assert.equal($('vOriginal').textContent,expected)
+      assert.equal($('vStaged').textContent,'(нет файла)')
+      assert.ok($('vNext').disabled)
+     }
+    }
+    $('vReset').click()
+    d.dispatchEvent(new w.KeyboardEvent('keydown',{key:'ArrowDown'}))
+    assert.equal($('vStaged').textContent,'# PORT=80')
+    $('vPrev').click()
+    assert.ok($('vPrev').disabled)
    }finally{rmSync(cwd,{recursive:true,force:true})}
   }
   if(page.visual.type==='pipeline'){

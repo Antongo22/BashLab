@@ -1,3 +1,4 @@
+import {configs,configSteps} from './config.js'
 import {examples as fileExamples,classes,rights,fileMode,weights} from './permissions.js'
 import {journals,logSteps} from './logs.js'
 import {Copy,ChevronLeft,ChevronRight,RotateCcw,Check,ArrowRight} from 'lucide'
@@ -176,6 +177,23 @@ export function setupVisuals({icon,esc,formatCode,progress}){
       <div><small>Биты</small><strong id="vBits"></strong></div>
       <div><small>chmod</small><strong id="vMode"></strong></div>
       <div><small>ls -l</small><strong id="vFlags"></strong></div>
+     </div>
+     <div id="vStatus" aria-live="polite"></div></div>`)
+   case 'config':return pane('Обновление app.conf',`<div class="v-body">
+     ${choice('config',configs.map(([title],i)=>[i,title]))}
+     <div class="v-pair"><code id="vPort"></code>${choice('run',[[1,'Запуск 1'],[2,'Запуск 2']])}</div>
+     <div class="v-pair"><strong id="vConfigStep"></strong>
+       <div class="v-bar">
+        <button id="vPrev" aria-label="Предыдущий шаг" title="Предыдущий шаг (↑)">${icon(ChevronLeft,18)}</button>
+        <button id="vNext" aria-label="Следующий шаг" title="Следующий шаг (↓)">${icon(ChevronRight,18)}</button>
+       </div>
+     </div>
+     <div class="v-example" aria-live="polite">
+       <div class="v-pair"><small id="vConfigAction"></small><b id="vFound"></b></div>
+       <div class="v-log-columns">
+        <div><small>app.conf</small><pre class="v-file" id="vOriginal"></pre></div>
+        <div><small>app.new</small><pre class="v-file" id="vStaged"></pre></div>
+       </div>
      </div>
      <div id="vStatus" aria-live="polite"></div></div>`)
    case 'pipeline':return pane('Статус конвейера',`<div class="v-body">
@@ -451,6 +469,39 @@ exit "$status"`
    for(const el of items('preset'))el.onclick=()=>choose(el.dataset.preset)
    $('vReset').onclick=()=>choose('644')
    choose('644')
+  }
+  if(v.type==='config'){
+   let sample,run,steps,index
+   function showStep(pos){
+    index=Math.max(0,Math.min(pos,steps.length-1))
+    const {title,action,note,source,staged,found}=steps[index]
+    set('vConfigStep',`${index+1} / ${steps.length} · ${title}`)
+    set('vConfigAction',action)
+    set('vFound','found='+found)
+    set('vOriginal',source)
+    set('vStaged',staged===null?'(нет файла)':staged||'(пусто)')
+    set('vStatus',note)
+    $('vPrev').disabled=index===0
+    $('vNext').disabled=index===steps.length-1
+   }
+   function choose(input,pass){
+    sample=input
+    run=pass
+    mark('config',sample)
+    mark('run',run)
+    const [,port,original]=configs[sample]
+    set('vPort',`$1 = ${port}`)
+    steps=configSteps(original,port)
+    if(run===2)steps=configSteps(steps.at(-1).source,port)
+    showStep(0)
+   }
+   move=delta=>{showStep(index+delta);return true}
+   $('vNext').onclick=()=>move(1)
+   $('vPrev').onclick=()=>move(-1)
+   for(const el of items('config'))el.onclick=()=>choose(+el.dataset.config,run)
+   for(const el of items('run'))el.onclick=()=>choose(sample,+el.dataset.run)
+   $('vReset').onclick=()=>choose(0,1)
+   choose(0,1)
   }
   if(v.type==='pipeline'){
    let sample,rule
