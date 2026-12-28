@@ -1,3 +1,4 @@
+import {examples as fileExamples,classes,rights,fileMode,weights} from './permissions.js'
 import {journals,logSteps} from './logs.js'
 import {Copy,ChevronLeft,ChevronRight,RotateCcw,Check,ArrowRight} from 'lucide'
 
@@ -159,6 +160,22 @@ export function setupVisuals({icon,esc,formatCode,progress}){
      <div class="v-example" aria-live="polite">
        <small id="vBranch"></small><pre class="v-file" id="vDecision"></pre>
        <small>stdout к этому шагу</small><pre id="vPrinted" class="v-file"></pre>
+     </div>
+     <div id="vStatus" aria-live="polite"></div></div>`)
+   case 'permissions':return pane('Режим файла',`<div class="v-body">
+     ${choice('preset',fileExamples.map(([file,mode])=>[mode,file+' · '+mode]))}
+     <table class="v-rights">
+      <thead><tr><th>Для кого</th>${rights.map(([,weight,label])=>`<th>${label}<br>${weight}</th>`).join('')}<th>Итого</th></tr></thead>
+      <tbody>${classes.map((name,i)=>`<tr>
+       <th scope="row">${name}</th>
+       ${rights.map(([letter,weight,label])=>`<td><button data-bit="${weight}" data-group="${i}" aria-label="${name} · ${label}" title="${label} · ${weight}">${letter}</button></td>`).join('')}
+       <td><b id="vDigit${i}"></b><small id="vSum${i}"></small></td>
+      </tr>`).join('')}</tbody>
+     </table>
+     <div class="v-mode" aria-live="polite">
+      <div><small>Биты</small><strong id="vBits"></strong></div>
+      <div><small>chmod</small><strong id="vMode"></strong></div>
+      <div><small>ls -l</small><strong id="vFlags"></strong></div>
      </div>
      <div id="vStatus" aria-live="polite"></div></div>`)
    case 'pipeline':return pane('Статус конвейера',`<div class="v-body">
@@ -401,6 +418,39 @@ exit "$status"`
    for(const el of items('mode'))el.onclick=()=>choose(sample,el.dataset.mode,index)
    $('vReset').onclick=()=>choose(0,'keep',0)
    choose(0,'keep',0)
+  }
+  if(v.type==='permissions'){
+   const bits=items('bit')
+   let digits
+   function paint(){
+    const mode=digits.join('')
+    mark('preset',mode)
+    for(const button of bits){
+     const {group,bit}=button.dataset
+     button.setAttribute('aria-pressed',String(Boolean(digits[group]&bit)))
+    }
+    digits.forEach((value,i)=>{
+     set('vDigit'+i,value)
+     set('vSum'+i,weights(value))
+    })
+    set('vBits',digits.map(value=>value.toString(2).padStart(3,'0')).join(' '))
+    set('vMode',mode)
+    set('vFlags',fileMode(mode))
+    const example=fileExamples.find(([,value])=>mode===value)
+    set('vStatus',example?example[2]:`chmod ${mode} demo.txt`)
+   }
+   function choose(mode){
+    digits=[...mode].map(Number)
+    paint()
+   }
+   for(const button of bits)button.onclick=()=>{
+    const {group,bit}=button.dataset
+    digits[group]^=Number(bit)
+    paint()
+   }
+   for(const el of items('preset'))el.onclick=()=>choose(el.dataset.preset)
+   $('vReset').onclick=()=>choose('644')
+   choose('644')
   }
   if(v.type==='pipeline'){
    let sample,rule

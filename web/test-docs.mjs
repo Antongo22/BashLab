@@ -2,7 +2,7 @@ import {spawnSync} from 'node:child_process'
 import {terms} from './src/terms.js'
 import {JSDOM} from 'jsdom'
 import assert from 'node:assert/strict'
-import {readFileSync,mkdtempSync,writeFileSync,rmSync} from 'node:fs'
+import {readFileSync,mkdtempSync,writeFileSync,chmodSync,rmSync} from 'node:fs'
 import {join} from 'node:path'
 import {tmpdir} from 'node:os'
 import {setTimeout as delay} from 'node:timers/promises'
@@ -27,6 +27,7 @@ try {
  assert.equal(lessonPlan[24].visual.type,'while')
  assert.equal(lessonPlan[27].visual.type,'logs')
  assert.equal(lessonPlan[29].visual.type,'probe')
+ assert.equal(lessonPlan[31].visual.type,'permissions')
  assert.equal(new Set(full.map(address)).size,full.length)
  assert.equal(lessonPlan.filter(page=>page.tab==='С нуля').length,15)
  assert.equal(new Set(lessonPlan.map(address)).size,45)
@@ -246,6 +247,43 @@ done < hosts.txt`
    assert.equal($('vPrinted').textContent,'green down\nblue ok')
    $('vPrev').click()
    assert.equal($('vPrinted').textContent,'green down')
+  }
+  if(page.visual.type==='permissions'){
+   const cwd=mkdtempSync(join(tmpdir(),'bashlab-permissions-'))
+   try{
+    // Use real empty files to verify all 512 modes with the host's ls.
+    const modes=Array.from({length:512},(_,n)=>n.toString(8).padStart(3,'0'))
+    for(const mode of modes){
+     const path=join(cwd,mode)
+     writeFileSync(path,'')
+     chmodSync(path,parseInt(mode,8))
+    }
+    const result=spawnSync('ls',['-l',...modes],{cwd,encoding:'utf8',env:{PATH:process.env.PATH,LC_ALL:'C'}})
+    assert.equal(result.status,0,result.stderr)
+    const listed=new Map(result.stdout.trimEnd().split('\n').map(line=>[line.slice(-3),line.slice(0,10)]))
+    const buttons=Array.from(d.querySelectorAll('[data-bit]'))
+    assert.equal(buttons.length,9)
+    for(const mode of modes){
+     const bits=parseInt(mode,8).toString(2).padStart(9,'0')
+     buttons.forEach((button,i)=>{
+      if((button.getAttribute('aria-pressed')==='true')!==(bits[i]==='1'))button.click()
+     })
+     assert.equal($('vBits').textContent,bits.match(/.../g).join(' '))
+     assert.equal($('vMode').textContent,mode)
+     assert.equal($('vFlags').textContent,listed.get(mode))
+     for(let i=0;i<3;i++){
+      assert.equal($('vDigit'+i).textContent,mode[i])
+      assert.equal($('vSum'+i).textContent.split(' + ').reduce((n,s)=>n+Number(s),0),Number(mode[i]))
+     }
+    }
+    for(const mode of ['600','644','750']){
+     d.querySelector(`[data-preset="${mode}"]`).click()
+     assert.equal($('vMode').textContent,mode)
+     assert.equal($('vFlags').textContent,listed.get(mode))
+    }
+    $('vReset').click()
+    assert.equal($('vMode').textContent,'644')
+   }finally{rmSync(cwd,{recursive:true,force:true})}
   }
   if(page.visual.type==='pipeline'){
    d.querySelector('[data-rule="on"]').click()

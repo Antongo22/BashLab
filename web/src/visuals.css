@@ -132,3 +132,19 @@
 .v-stage.v-example{padding:.75em 1em;font-size:clamp(12px,1.26cqw,22px)}
 .v-stage.v-example pre{margin:0;line-height:1.45}
 #vProbe .v-picked{color:#fff;background:#284864;box-shadow:-3px 0 #ffda8b}
+.v-rights{width:100%;border-collapse:collapse;font-size:.88em}
+.v-rights th,.v-rights td{text-align:center;padding:.5em .15em}
+.v-rights th{font-weight:550}
+.v-rights tbody tr{border-top:1px solid var(--border)}
+.v-rights th:first-child{text-align:left}
+.v-rights td:last-child{width:20%}
+.v-rights small,.v-mode small{display:block;color:var(--muted)}
+.v-rights small{white-space:nowrap;font-size:.86em}
+.v-rights b{font:600 1.26em var(--mono);color:var(--blue)}
+#docs .v-rights button{font:600 1.16em var(--mono);width:2.1em;height:2.1em;background:var(--paper);color:var(--muted);border:1px solid var(--border)}
+#docs .v-rights [aria-pressed=true]{background:#087e63;border-color:#087e63;color:white}
+#docs .v-rights button:hover{outline:2px solid var(--blue);outline-offset:1px}
+.v-mode{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-around;gap:.65em;border-radius:12px;padding:.7em;background:#111c33;text-align:center}
+.v-mode small{color:#b4c6df;margin-bottom:.3em}
+.v-mode strong{white-space:nowrap;font:600 1.16em var(--mono);color:#a7f3d0}
+@media (max-width:520px){.v-rights{font-size:.77em}.v-mode strong{font-size:1.13em}}
