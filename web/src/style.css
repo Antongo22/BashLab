@@ -89,6 +89,9 @@ code,pre,textarea{font-family:var(--mono)}
 .reading ol.steps{padding:0;list-style:none;counter-reset:step}
 .steps li{position:relative;padding-left:36px;margin-bottom:15px;counter-increment:step}
 .steps li:before{position:absolute;top:1px;left:0;display:grid;place-items:center;content:counter(step);color:var(--blue);background:var(--light);width:23px;height:23px;border-radius:50%;font-weight:650;font-size:13px}
+.self-check{border-left:3px solid var(--blue);padding:6px 12px;margin:0 0 20px;background:var(--hover)}
+.self-check summary{cursor:pointer;color:var(--blue);font-weight:600}
+.self-check p:last-child{margin:.5em 0}
 .reading table{border-collapse:collapse;font-size:.9em;width:100%;margin-bottom:20px}
 .reading td,.reading th{border:1px solid var(--line);padding:8px;text-align:left}
 .tip{align-items:flex-start;gap:10px;font-size:.91em;color:var(--ink);background:var(--light);border-radius:10px;padding:14px 15px}

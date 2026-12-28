@@ -83,6 +83,12 @@ try {
    assert.ok($('docs').hidden)
   }
   if(i===2)assert.ok(sample.includes('APP_ENV')&&sample.includes('PORT'))
+  if(i===3){
+   $('docPort').click()
+   d.querySelector('[data-port="08"]').click()
+   assert.match($('vRange').textContent,/Пропускаем/)
+   $('docClose').click()
+  }
   if(i===4)assert.ok(sample.includes('stdin')&&sample.includes('Anna'))
   if(i===5)assert.ok(sample.includes('$2 = api v2'))
   if(i===6)assert.ok(sample.includes('blue\n\ngreen'))
@@ -93,8 +99,20 @@ try {
    Array.from($('fileTabs').children).find(b=>b.title===name).click()
    assert.equal($('fileTabs').querySelector('.active').title,name)
   }
-  $('tabs').children[1].click()
+  $('docBasics').click()
+  assert.match($('reading').querySelector('h3').textContent,/С нуля/)
+  assert.match($('reading').textContent,/Проверь себя/)
+  const check=$('reading').querySelector('details.self-check')
+  assert.ok(!check.open&&check.querySelector('p').textContent.trim())
+  check.querySelector('summary').click()
+  assert.ok(check.open)
   assert.ok($('reading').textContent.length>500)
+  if(i===3){
+   assert.equal($('reading').querySelectorAll('table').length,4)
+   for(const sign of ['=~','==','!=','-eq','-ne','-lt','-le','-gt','-ge','&&','||','<=']){
+    assert.ok($('reading').textContent.includes(sign),sign)
+   }
+  }
   if(i===1){
    assert.match($('reading').textContent,/Чем отличаются > и >>/)
    assert.match($('reading').textContent,/ready\nready/)

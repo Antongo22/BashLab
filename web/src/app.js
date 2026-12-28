@@ -171,8 +171,10 @@ function renderReading(){
  if(tab===0){
   html('reading',`<p class="summary">${md.renderInline(summary)}</p>
     <div class="lesson-links">
+     <button id="docBasics" class="secondary">С нуля</button>
      <button id="docExample" class="secondary">${icon(BookOpenText,16)}Пример по шагам</button>
      <button id="docMistake">${icon(Lightbulb,16)}Частая ошибка</button>
+     ${n===4?'<button id="docPort" class="secondary">Опыт с =~ и &lt;=</button>':''}
      ${n===2?'<button id="docRedirect" class="secondary">Опыт с &gt; и &gt;&gt;</button>':''}
     </div>
     <h2>Входные данные${overrides?' по умолчанию':''}</h2>
@@ -183,11 +185,24 @@ function renderReading(){
     <h2>Ожидаемый результат${overrides?' для исходных данных':''}</h2>
     <div class="sample-output">${md.render(outputs)}</div>
     <div class="tip">${icon(Info,18)}<div>${md.renderInline(tip)}</div></div>`)
+  click('docBasics',()=>$('tabs').children[1].click())
+  if(n===4)click('docPort',()=>docs.example(4,2))
   if(n===2)click('docRedirect',()=>docs.example(2,2))
   if(overrides)click('editInput',()=>$('opt-params').click())
   click('docExample',()=>docs.example(n,4))
   click('docMistake',()=>docs.example(n,5))
- }else if(tab===1)html('reading',md.render(theory))
+ }else if(tab===1){
+  html('reading',md.render(theory))
+  const label=Array.from($('reading').querySelectorAll('p > strong:first-child')).find(el=>el.textContent==='Ответ.')
+  if(label){
+   const answer=label.parentElement,details=document.createElement('details')
+   details.className='self-check'
+   details.innerHTML='<summary>Показать ответ</summary>'
+   label.remove()
+   answer.replaceWith(details)
+   details.append(answer)
+  }
+ }
  else {
   html('reading',`<h2>Подсказка к уроку ${num(n)}</h2>${md.render(hint)}`)
   if(lab.hasSolution){

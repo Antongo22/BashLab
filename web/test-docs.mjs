@@ -1,3 +1,5 @@
+import {spawnSync} from 'node:child_process'
+import {terms} from './src/terms.js'
 import {JSDOM} from 'jsdom'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
@@ -17,6 +19,9 @@ try {
  await delay(50)
  assert.equal(lessonPlan.length,45)
  assert.equal(lessonPlan[9].visual.type,'redirect')
+ assert.equal(lessonPlan[14].visual.type,'port')
+ assert.equal(new Set(full.map(address)).size,full.length)
+ assert.equal(lessonPlan.filter(page=>page.tab==='С нуля').length,15)
  assert.equal(new Set(lessonPlan.map(address)).size,45)
  assert.equal(sections.reduce((sum,s)=>sum+s.minutes,0),90)
  $('openDocs').click()
@@ -34,6 +39,22 @@ try {
     line.click()
     assert.ok(line.classList.contains('marked'),page.title+' line '+i)
    }
+  }
+  if(page.visual.type==='port'){
+   const choices=d.querySelectorAll('[data-port]')
+   assert.equal(choices.length,7)
+   for(const button of choices){
+    const value=button.dataset.port
+    const args=value?[value]:[]
+    const run=spawnSync('bash',['../solutions/04/task.sh',...args],{encoding:'utf8'})
+    button.click()
+    assert.equal(button.getAttribute('aria-pressed'),'true')
+    assert.equal($('vRange').textContent.startsWith('Пропускаем'),['08','abc1',''].includes(value))
+    const channel=run.stderr?'stderr':'stdout'
+    assert.equal($('vStatus').textContent,`${channel} → ${run[channel].trim()} · код ${run.status}`)
+   }
+   $('vReset').click()
+   assert.equal(d.querySelector('[data-port="8080"]').getAttribute('aria-pressed'),'true')
   }
   if(page.visual.type==='redirect'){
    for(const count of [1,2,3]){
@@ -64,6 +85,7 @@ try {
   $('docNext').click()
  }
  $('docTerms').click()
- assert.equal(d.querySelectorAll('#termList dt').length,40)
+ assert.equal(d.querySelectorAll('#termList dt').length,terms.length)
+ assert.ok($('termList').textContent.includes('=~'))
  console.log(full.length+' slides, 45-slide class, navigation, examples and glossary OK')
 } finally {w.close()}

@@ -1,5 +1,7 @@
+import {comparisons} from './src/comparisons.js'
 import {execFileSync} from 'node:child_process'
 import {writeFileSync} from 'node:fs'
+import {basics} from './src/basics.js'
 import {course} from './src/course.js'
 import {topics} from './src/topics.js'
 import {practice} from './src/practice.js'
@@ -48,13 +50,17 @@ course.forEach(([label,mins,summary,steps,,tip],i)=>{
  const id=String(i+1).padStart(2,'0')
  const [title,lead,lines,error,before,after,result,question,answer]=topics[i]
  const [meaning,edge,detail]=practice[i]
+ const [intro,concept,code,stdout,why,ask,answerIntro]=basics[i]
  const text=[
   '# '+id+'. '+label,
   summary+'\n\n'+mins+' мин · [task.sh](../work/'+id+'/task.sh)',
   inputs(samples[id],meaning),
   '## Что нужно сделать',...steps.map((step,j)=>(j+1)+'. '+step),
   outputs(samples[id]),'### Что ещё проверит стенд',edge,
-  '## Теория','### '+title,lead,block(lines.map(row=>row[0]).join('\n')),
+  '## Теория','### С нуля · '+intro,concept,block(code),'Вывод примера',fence('text',stdout),why,
+  '**Проверь себя.** '+ask,'**Ответ.** '+answerIntro,
+  ...(id==='04'?[comparisons]:[]),
+  '### '+title,lead,block(lines.map(row=>row[0]).join('\n')),
   ...lines.map(([,explanation],j)=> (j+1)+'. '+explanation),
   detail,'### '+error,'До исправления',block(before),'После исправления',block(after),result,
   '**Вопрос.** '+question,'**Разбор.** '+answer,

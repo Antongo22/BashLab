@@ -17,6 +17,15 @@ export function setupVisuals({icon,esc,formatCode,progress}){
     <div class="v-wrong"><b>До исправления</b><pre>${formatCode(v.before)}</pre></div>
     <div class="v-right"><b>После исправления</b><pre>${formatCode(v.after)}</pre></div>
     <div class="v-outcome">${icon(Check,19)}${esc(v.result)}</div></div>`
+   case 'port':return pane('Первый аргумент',`<div class="v-body">
+     ${choice('port',[['1','1'],['8080','8080'],['65535','65535'],['65536','65536'],['08','08'],['abc1','abc1'],['','Нет аргумента']])}
+     <div class="v-example" aria-live="polite">
+       <small>1. Формат</small><pre>[[ $port =~ ^[1-9][0-9]{0,4}$ ]]</pre>
+       <pre id="vFormat" class="v-file"></pre>
+       <small>2. Граница</small><pre>(( port &lt;= 65535 ))</pre>
+       <pre id="vRange" class="v-file"></pre>
+     </div>
+     <div id="vStatus" aria-live="polite"></div></div>`)
    case 'redirect':return pane('Запись в одной папке',`<div class="v-body">
      <div class="v-pair">Запуски${choice('count',[[1,'Один'],[2,'Два'],[3,'Три']])}</div>
      <div class="v-example">
@@ -74,6 +83,20 @@ export function setupVisuals({icon,esc,formatCode,progress}){
    for(const btn of items('frame'))btn.onclick=()=>paint(+btn.dataset.frame)
    for(const line of items('line'))line.onclick=()=>paint(steps.findIndex(([a,b])=>+line.dataset.line>=a&&+line.dataset.line<=b))
    paint(0)
+  }
+  if(v.type==='port'){
+   function paint(port){
+    mark('port',port)
+    const valid=/^[1-9][0-9]{0,4}$/.test(port)
+    const ok=valid&&Number(port)<=65535
+    set('vFormat',valid?'Да, от 1 до 5 цифр без ведущего нуля':
+     !port?'Нет, строка пустая':port.startsWith('0')?'Нет, первая цифра 0':'Нет, есть буквы')
+    set('vRange',!valid?'Пропускаем из-за ошибки формата':ok?'Да, '+port+' ≤ 65535':'Нет, '+port+' > 65535')
+    set('vStatus',ok?'stdout → ok · код 0':'stderr → bad port · код 2')
+   }
+   for(const el of items('port'))el.onclick=()=>paint(el.dataset.port)
+   $('vReset').onclick=()=>paint('8080')
+   paint('8080')
   }
   if(v.type==='redirect'){
    function paint(count){
