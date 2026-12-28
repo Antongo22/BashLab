@@ -219,3 +219,10 @@ nav{flex:1;min-height:0}
 .scoreRow span{font:12px var(--mono);color:var(--muted)}
 .scoreFoot{border-top:1px solid var(--line);padding-top:12px;text-align:center}
 @media(max-width:570px){.scoreGrid,.student{grid-template-columns:1fr}.scoreTop b{font-size:25px}}
+
+.sample-input,.sample-output,.custom-input{border-left:3px solid var(--border);padding-left:14px;margin-bottom:20px}
+.sample-output{border-color:var(--blue)}
+.sample-input p,.sample-output p,.custom-input p{margin:0 0 9px}
+.sample-input pre,.sample-output pre,.custom-input pre{margin:6px 0 12px}
+.custom-input{border-color:var(--blue);font-size:.92em}
+#editInput{color:var(--blue);text-decoration:underline}

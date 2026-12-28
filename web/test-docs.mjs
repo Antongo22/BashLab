@@ -16,6 +16,7 @@ try {
  w.eval(read('dist/app.js'))
  await delay(50)
  assert.equal(lessonPlan.length,45)
+ assert.equal(lessonPlan[9].visual.type,'redirect')
  assert.equal(new Set(lessonPlan.map(address)).size,45)
  assert.equal(sections.reduce((sum,s)=>sum+s.minutes,0),90)
  $('openDocs').click()
@@ -33,6 +34,15 @@ try {
     line.click()
     assert.ok(line.classList.contains('marked'),page.title+' line '+i)
    }
+  }
+  if(page.visual.type==='redirect'){
+   for(const count of [1,2,3]){
+    d.querySelector(`[data-count="${count}"]`).click()
+    assert.equal($('vOverwrite').textContent,'ready')
+    assert.equal($('vAppend').textContent,Array(count).fill('ready').join('\n'))
+   }
+   $('vReset').click()
+   assert.equal($('vAppend').textContent,'ready')
   }
   if(page.visual.type==='experiment'){
    const pipe=page.visual.pipeline

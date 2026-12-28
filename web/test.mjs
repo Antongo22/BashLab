@@ -49,6 +49,8 @@ try {
  $('vars').value='args="student api"\nstdin= test  \nAPP_ENV=dev\nPORT=8080'
  $('setVars').click()
  assert.equal($('toast').textContent,'Параметры применены')
+ assert.match(d.querySelector('.custom-input').textContent,/args="student api"/)
+ assert.ok(d.querySelector('.sample-input').textContent.includes('bash task.sh portal'))
  $('toast').hidden=true
  $('run').click()
  await delay(15)
@@ -65,12 +67,38 @@ try {
   assert.equal($('num').textContent,'Урок '+String(i+1).padStart(2,'0'))
   assert.equal(d.querySelectorAll('.steps li').length,3)
   assert.ok($('docExample')&&$('docMistake'))
+  const sample=d.querySelector('.sample-input').textContent
+  const output=d.querySelector('.sample-output').textContent
+  assert.match(sample,/bash task\.sh/)
+  assert.match(output,/Код выхода [01]/)
+  assert.ok(output.includes('Что ещё проверит стенд'))
+  if(i>0)assert.equal(d.querySelector('.custom-input'),null)
+  if(i===1){
+   assert.ok(sample.includes('$1 = portal') && sample.includes('дважды'))
+   assert.ok(output.includes('portal/run/status'))
+   assert.equal(d.querySelector('.sample-output pre code').textContent,'ready\n')
+   $('docRedirect').click()
+   assert.equal($('vAppend').textContent,'ready\nready')
+   $('docPractice').click()
+   assert.ok($('docs').hidden)
+  }
+  if(i===2)assert.ok(sample.includes('APP_ENV')&&sample.includes('PORT'))
+  if(i===4)assert.ok(sample.includes('stdin')&&sample.includes('Anna'))
+  if(i===5)assert.ok(sample.includes('$2 = api v2'))
+  if(i===6)assert.ok(sample.includes('blue\n\ngreen'))
+  if(i===7)assert.ok(sample.includes('503 /plan\n200 /home\n500 /api\n503 /plan'))
+  if(i===8)assert.ok(output.includes('Код выхода 1'))
+  if(i===14)assert.ok(sample.includes('$2 = v2')&&sample.includes('releases/v3/health'))
   for(const name of Array.from($('fileTabs').children).map(b=>b.title)){
    Array.from($('fileTabs').children).find(b=>b.title===name).click()
    assert.equal($('fileTabs').querySelector('.active').title,name)
   }
   $('tabs').children[1].click()
   assert.ok($('reading').textContent.length>500)
+  if(i===1){
+   assert.match($('reading').textContent,/Чем отличаются > и >>/)
+   assert.match($('reading').textContent,/ready\nready/)
+  }
   assert.ok(!$('answer')&&!$('opt-answer'))
   const editor=$('editor').textContent
   const id=String(i+1).padStart(2,'0')

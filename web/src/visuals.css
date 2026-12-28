@@ -121,3 +121,7 @@
  .d-nav{gap:2px}
  .d-foot{padding-inline:6px;gap:2px}
 }
+
+.v-example pre.v-file{background:#1d2b45;border-left:3px solid #65e2bd;color:#a7f3d0;padding:.45em .8em;line-height:1.35}
+.v-example pre.v-file:last-child{margin-bottom:0}
+.v-example pre:has(+.v-file){margin-bottom:.4em}

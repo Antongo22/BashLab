@@ -50,12 +50,36 @@ class CourseTest(unittest.TestCase):
                     webapp.api("save", {**change, "files": data["files"]})
                 lab.run("check", n, [])
                 self.assertIn(n, passed())
-                self.assertTrue(webapp.api("outputs", {"lesson": n}))
+                logs = webapp.api("outputs", {"lesson": n})
+                self.assertTrue(logs)
+                if cases(n)[0].repeat > 1:
+                    self.assertIn("от предыдущего запуска", next(iter(logs.values())))
         self.assertEqual(passed(), list(IDS))
         self.assertTrue(webapp.api("state", {})["completed"])
         Path("work/01/task.sh").write_text("exit 0\n")
         self.assertEqual(passed(), list(IDS[1:]))
         self.assertIsNone(webapp.api("state", {})["completed"])
+
+    def test_lesson_examples_match_runner(self):
+        for n in IDS:
+            with self.subTest(lesson=n):
+                sample = cases(n)[0]
+                text = Path("lessons", f"{n}.md").read_text()
+                inputs, rest = text.split("## Что нужно сделать")
+                outputs = rest.split("## Ожидаемый результат")[1].split("### Что ещё")[0]
+                self.assertIn(sample.command(), inputs)
+                for i, value in enumerate(sample.args, 1):
+                    self.assertIn(f"`${i}` = `{value}`", inputs)
+                if sample.stdin:
+                    self.assertIn(sample.stdin, inputs)
+                for path, data in sample.files.items():
+                    self.assertIn(path, inputs)
+                    self.assertIn(data.rstrip("\n"), inputs)
+                if sample.out:
+                    self.assertIn(sample.out, outputs)
+                self.assertIn(f"Код выхода `{sample.code}`", outputs)
+                for path in (*sample.changes, *sample.modes):
+                    self.assertIn(path, outputs)
 
     def test_examples(self):
         lab.run("demo", "01", ['args="IT team"'])

@@ -17,6 +17,15 @@ export function setupVisuals({icon,esc,formatCode,progress}){
     <div class="v-wrong"><b>До исправления</b><pre>${formatCode(v.before)}</pre></div>
     <div class="v-right"><b>После исправления</b><pre>${formatCode(v.after)}</pre></div>
     <div class="v-outcome">${icon(Check,19)}${esc(v.result)}</div></div>`
+   case 'redirect':return pane('Запись в одной папке',`<div class="v-body">
+     <div class="v-pair">Запуски${choice('count',[[1,'Один'],[2,'Два'],[3,'Три']])}</div>
+     <div class="v-example">
+       <small>Текущий статус</small><pre>printf "ready\\n" &gt; status</pre>
+       <pre class="v-file" id="vOverwrite"></pre>
+       <small>Журнал событий</small><pre>printf "ready\\n" &gt;&gt; history.log</pre>
+       <pre class="v-file" id="vAppend"></pre>
+     </div>
+     <div id="vStatus" aria-live="polite"></div></div>`)
    case 'experiment':return pane(v.pipeline?'Статус конвейера':'Аргументы в цикле',`<div class="v-body">
      <div class="v-pair">${v.pipeline?'Файл input':'На входе'}${choice('sample',v.pipeline?[['a','Нет файла'],['b','Есть файл']]:[['a','"team one" ops'],['b','a "" b']])}</div>
      <div class="v-pair">${v.pipeline?'pipefail':'for x in'}${choice('rule',v.pipeline?[['off','выкл'],['on','вкл']]:[['off','"$*"'],['on','"$@"'],['bare','$@']])}</div>
@@ -65,6 +74,18 @@ export function setupVisuals({icon,esc,formatCode,progress}){
    for(const btn of items('frame'))btn.onclick=()=>paint(+btn.dataset.frame)
    for(const line of items('line'))line.onclick=()=>paint(steps.findIndex(([a,b])=>+line.dataset.line>=a&&+line.dataset.line<=b))
    paint(0)
+  }
+  if(v.type==='redirect'){
+   function paint(count){
+    mark('count',count)
+    set('vOverwrite','ready')
+    set('vAppend',Array(count).fill('ready').join('\n'))
+    set('vStatus',count===1?'Оба файла созданы. В каждом по одной строке.':
+      `В status одна строка. В history.log теперь ${count} строки.`)
+   }
+   for(const el of items('count'))el.onclick=()=>paint(Number(el.dataset.count))
+   $('vReset').onclick=()=>paint(1)
+   paint(2)
   }
   if(v.type==='experiment'){
    let sample,rule

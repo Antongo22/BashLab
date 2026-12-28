@@ -49,11 +49,21 @@ def run(action, n, params):
                 title += f" · запуск {iteration}"
             print(title)
             print(title, file=log)
-            print(f"stdin = {case.stdin!r} · входные файлы = {case.files!r}", file=log)
+            print(f"stdin = {case.stdin!r}", file=log)
+            if iteration > 1:
+                print("Входные файлы остались от предыдущего запуска в этой папке.", file=log)
+            elif case.files:
+                print("Файлы до запуска", file=log)
+                for path, data in case.files.items():
+                    print(f"   {path}  {data!r}", file=log)
+            else:
+                print("В папке только task.sh.", file=log)
             for key, name in (("out", "stdout"), ("err", "stderr"), ("code", "exit")):
                 print(f"{name} = {result[key]!r}", file=log)
                 if result[key] != "":
                     print(f"{name} · {result[key]}".rstrip())
+            if result["files"]:
+                print("Файлы и каталоги после запуска", file=log)
             for path, item in sorted(result["files"].items()):
                 value = item.get("text", item.get("archive", item.get("error", "")))
                 line = f"   {item.get('mode', 'dir' if item.get('dir') else '?')} {path}  {value!r}"

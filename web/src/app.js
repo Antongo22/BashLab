@@ -159,9 +159,12 @@ function renderNav(){
  $('env').title='Среда выполнения'
 }
 function renderReading(){
- const [title,mins,summary,steps,expected,tip]=course[n-1]
- const [text,hint]=lab.text.split('## Подсказка')
- const theory=text.split('## Проверь себя')[0].split('\n').slice(6).join('\n')
+ const [,,summary,steps,,tip]=course[n-1]
+ const [assignment,theoryAndHint]=lab.text.split('\n## Теория\n')
+ const [theory,hint]=theoryAndHint.split('\n## Подсказка\n')
+ const inputs=assignment.split('\n## Входные данные\n')[1].split('\n## Что нужно сделать\n')[0]
+ const outputs=assignment.split('\n## Ожидаемый результат\n')[1]
+ const overrides=Object.entries(params).map(([k,v])=>k+'='+v).join('\n')
  const labels=['Задание','Теория','Подсказка']
  html('tabs',labels.map((l,i)=>`<button class="${tab===i?'on':''}">${icon([ListChecks,BookOpen,Lightbulb][i],17)}${l}</button>`).join(''))
  Array.from($('tabs').children).forEach((btn,i)=>btn.onclick=()=>{tab=i;renderReading()})
@@ -170,12 +173,18 @@ function renderReading(){
     <div class="lesson-links">
      <button id="docExample" class="secondary">${icon(BookOpenText,16)}Пример по шагам</button>
      <button id="docMistake">${icon(Lightbulb,16)}Частая ошибка</button>
+     ${n===2?'<button id="docRedirect" class="secondary">Опыт с &gt; и &gt;&gt;</button>':''}
     </div>
+    <h2>Входные данные${overrides?' по умолчанию':''}</h2>
+    ${overrides?`<div class="custom-input"><strong>Для «Запустить» ты изменил ввод</strong>${codebox(overrides)}<button id="editInput">Изменить параметры</button></div>`:''}
+    <div class="sample-input">${md.render(inputs)}</div>
     <h2>Что нужно сделать</h2>
     <ol class="steps">${steps.map(step=>`<li>${md.renderInline(step)}</li>`).join('')}</ol>
-    <h2>Ожидаемый результат</h2>
-    ${codebox(expected)}
+    <h2>Ожидаемый результат${overrides?' для исходных данных':''}</h2>
+    <div class="sample-output">${md.render(outputs)}</div>
     <div class="tip">${icon(Info,18)}<div>${md.renderInline(tip)}</div></div>`)
+  if(n===2)click('docRedirect',()=>docs.example(2,2))
+  if(overrides)click('editInput',()=>$('opt-params').click())
   click('docExample',()=>docs.example(n,4))
   click('docMistake',()=>docs.example(n,5))
  }else if(tab===1)html('reading',md.render(theory))
@@ -215,10 +224,10 @@ function present(){
  $('pager').textContent=`${n} из 15`
  $('previous').disabled=n===1
  html('next',(n===15?'К итогам':'Следующий урок')+icon(ArrowRight,16))
- renderNav();renderReading();file=null;states={}
+ params={};renderNav();renderReading();file=null;states={}
  switchFile(Object.keys(lab.files).sort().at(-1))
  updateSaved()
- lastOutput='';finalMessage='';params={};refreshMenu();displayConsole(0);paintOutput()
+ lastOutput='';finalMessage='';refreshMenu();displayConsole(0);paintOutput()
 }
 async function go(index,initial=false){
  if(loading||busy){notice('Сначала дождись завершения запуска.');return}
@@ -260,7 +269,7 @@ function refreshMenu(){
    const entries=$('vars').value.split('\n').filter(l=>l.trim()).map(line=>line.trimStart().match(/^([a-zA-Z_]\w*)=(.*)$/))
    if(entries.length>4||entries.some(e=>!e||!['args','stdin','APP_ENV','PORT'].includes(e[1])||e[2].length>500)){ $('vars').setCustomValidity('Укажи args, stdin, APP_ENV или PORT в формате имя=значение');$('vars').reportValidity();return }
    params=Object.fromEntries(entries.map(e=>e.slice(1)))
-   close();refreshMenu()
+   close();refreshMenu();if(tab===0)renderReading()
    notice(entries.length?'Параметры применены':'Параметры очищены')
   })
  })
