@@ -24,6 +24,7 @@ try {
  assert.equal(lessonPlan[14].visual.type,'port')
  assert.equal(lessonPlan[18].visual.type,'streams')
  assert.equal(lessonPlan[21].visual.type,'loop')
+ assert.equal(lessonPlan[24].visual.type,'while')
  assert.equal(new Set(full.map(address)).size,full.length)
  assert.equal(lessonPlan.filter(page=>page.tab==='С нуля').length,15)
  assert.equal(new Set(lessonPlan.map(address)).size,45)
@@ -125,6 +126,52 @@ try {
     assert.equal($('vPrinted').textContent,'[web]\n[api v2]')
     $('vPrev').click()
     assert.equal($('vPrinted').textContent,'[web]')
+   }finally{rmSync(cwd,{recursive:true,force:true})}
+  }
+  if(page.visual.type==='while'){
+   const cwd=mkdtempSync(join(tmpdir(),'bashlab-while-'))
+   try{
+    const files=['# lab\nblue\n\ngreen\n','# lab\nblue\n\ngreen','']
+    for(const [i,input] of files.entries()){
+     writeFileSync(join(cwd,'hosts.txt'),input)
+     for(const tail of ['on','off']){
+      $('vReset').click()
+      d.querySelector(`[data-hosts="${i}"]`).click()
+      d.querySelector(`[data-tail="${tail}"]`).click()
+      const trace=`take_line() {
+ IFS= read -r line
+ code=$?
+ printf 'read:%s:%s\\n' "$code" "$line"
+ return "$code"
+}
+while take_line ${tail==='on'?'|| [[ -n $line ]]':''}; do
+ [[ -z $line || $line == "#"* ]] && continue
+ printf 'node=%s\\n' "$line"
+done < hosts.txt`
+      const result=spawnSync('bash',['--noprofile','--norc','-c',trace],{
+       cwd,encoding:'utf8',env:{PATH:process.env.PATH,LC_ALL:'C'},timeout:3000
+      })
+      assert.equal(result.status,0,result.stderr)
+      const calls=result.stdout.trimEnd().split(/(?=^read:)/m)
+      const printed=[]
+      for(const [k,call] of calls.entries()){
+       if(k)$('vNext').click()
+       const [record,out]=call.trimEnd().split('\n')
+       const [,code,line]=record.split(':')
+       if(out)printed.push(out)
+       assert.equal($('vCall').textContent,`Вызов read ${k+1} из ${calls.length}`)
+       assert.equal($('vRead').textContent,`Код read = ${code} · line = "${line}"`)
+       assert.equal($('vPrinted').textContent,printed.join('\n')||'(нет вывода)')
+       assert.equal($('vStatus').textContent.includes('continue'),code==='0'&&!out)
+      }
+      assert.ok($('vNext').disabled)
+     }
+    }
+    $('vReset').click()
+    d.dispatchEvent(new w.KeyboardEvent('keydown',{key:'ArrowDown'}))
+    assert.equal($('vPrinted').textContent,'node=blue')
+    $('vPrev').click()
+    assert.ok($('vPrev').disabled)
    }finally{rmSync(cwd,{recursive:true,force:true})}
   }
   if(page.visual.type==='pipeline'){

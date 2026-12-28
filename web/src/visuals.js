@@ -10,6 +10,35 @@ const loopInputs=[
 ]
 const loopRules=['"$@"','"$*"','$@','$*']
 
+const hostFiles=[
+ ['С \\n в конце','# lab\nblue\n\ngreen\n'],
+ ['Без \\n в конце','# lab\nblue\n\ngreen'],
+ ['Пустой файл','']
+]
+
+// A final read can return 1 and still supply a non-empty line.
+function readSteps(text,keepTail){
+ const steps=[],output=[]
+ let offset=0
+ while(true){
+  const end=text.indexOf('\n',offset)
+  const complete=end!==-1
+  const line=text.slice(offset,complete?end:text.length)
+  offset=complete?end+1:text.length
+  const enter=complete||(keepTail&&line.length>0)
+  const skip=enter&&(!line||line.startsWith('#'))
+  if(enter&&!skip)output.push('node='+line)
+  steps.push({line,code:complete?0:1,printed:output.join('\n'),
+   test:complete?'read успешен':!keepTail?'Проверка остатка выключена':
+    line?'[[ -n $line ]] → да':'[[ -n $line ]] → нет',
+   action:!enter?(line?'Выход из цикла. Последняя запись потеряна.':'Конец файла. Данных больше нет, цикл завершён.'):
+    skip?(line?'Комментарий → continue. Переходим к следующему read.':'Пустая строка → continue. Пропускаем печать.'):
+    complete?'printf выводит имя узла.':'read вернул 1, но строка непустая. Печатаем последнее имя.'})
+  if(!enter)break
+ }
+ return steps
+}
+
 // All examples are local to the slide. Only the editor calls the lab runner.
 export function setupVisuals({icon,esc,formatCode,progress}){
  const $=id=>document.getElementById(id)
@@ -66,6 +95,21 @@ export function setupVisuals({icon,esc,formatCode,progress}){
      <div class="v-example" aria-live="polite">
        <pre id="vLoop"></pre><small id="vCurrent"></small>
        <pre class="v-file" id="vPrinted"></pre>
+     </div>
+     <div id="vStatus" aria-live="polite"></div></div>`)
+   case 'while':return pane('Чтение hosts.txt',`<div class="v-body">
+     ${choice('hosts',hostFiles.map(([title],i)=>[i,title]))}
+     <div class="v-pair"><code>|| [[ -n $line ]]</code>${choice('tail',[['on','Вкл'],['off','Выкл']])}</div>
+     <div class="v-pair"><strong id="vCall"></strong>
+       <div class="v-bar">
+        <button id="vPrev" aria-label="Предыдущий вызов read" title="Предыдущий вызов (↑)">${icon(ChevronLeft,18)}</button>
+        <button id="vNext" aria-label="Следующий вызов read" title="Следующий вызов (↓)">${icon(ChevronRight,18)}</button>
+       </div>
+     </div>
+     <div class="v-example" aria-live="polite">
+       <small>hosts.txt</small><pre id="vHosts" class="v-file"></pre>
+       <small id="vRead"></small><pre id="vTest" class="v-file"></pre>
+       <small>stdout к этому шагу</small><pre id="vPrinted" class="v-file"></pre>
      </div>
      <div id="vStatus" aria-live="polite"></div></div>`)
    case 'pipeline':return pane('Статус конвейера',`<div class="v-body">
@@ -195,6 +239,37 @@ export function setupVisuals({icon,esc,formatCode,progress}){
    for(const el of items('expansion'))el.onclick=()=>choose(sample,+el.dataset.expansion)
    $('vReset').onclick=()=>choose(0,0)
    choose(0,0)
+  }
+  if(v.type==='while'){
+   let sample,tail,steps,step
+   function showRead(index){
+    step=Math.max(0,Math.min(index,steps.length-1))
+    const {line,code,printed,test,action}=steps[step]
+    set('vCall',`Вызов read ${step+1} из ${steps.length}`)
+    set('vRead',`Код read = ${code} · line = "${line}"`)
+    set('vTest',test)
+    set('vPrinted',printed||'(нет вывода)')
+    set('vStatus',action)
+    $('vPrev').disabled=step===0
+    $('vNext').disabled=step===steps.length-1
+   }
+   function choose(file,rule,index){
+    sample=file
+    tail=rule
+    mark('hosts',file)
+    mark('tail',rule)
+    const text=hostFiles[file][1]
+    set('vHosts',text.replaceAll('\n','\\n')||'(пустой файл)')
+    steps=readSteps(text,rule==='on')
+    showRead(index)
+   }
+   move=delta=>{showRead(step+delta);return true}
+   $('vNext').onclick=()=>move(1)
+   $('vPrev').onclick=()=>move(-1)
+   for(const el of items('hosts'))el.onclick=()=>choose(+el.dataset.hosts,tail,step)
+   for(const el of items('tail'))el.onclick=()=>choose(sample,el.dataset.tail,step)
+   $('vReset').onclick=()=>choose(0,'on',0)
+   choose(0,'on',0)
   }
   if(v.type==='pipeline'){
    let sample,rule

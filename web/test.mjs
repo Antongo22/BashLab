@@ -105,7 +105,17 @@ try {
    assert.equal($('vPrinted').textContent,'[web api v2 db]')
    $('docClose').click()
   }
-  if(i===6)assert.ok(sample.includes('blue\n\ngreen'))
+  if(i===6){
+   assert.ok(sample.includes('blue\n\ngreen'))
+   $('docWhile').click()
+   d.querySelector('[data-hosts="1"]').click()
+   for(let j=0;j<3;j++)$('vNext').click()
+   assert.equal($('vPrinted').textContent,'node=blue\nnode=green')
+   d.querySelector('[data-tail="off"]').click()
+   assert.equal($('vPrinted').textContent,'node=blue')
+   assert.ok($('vNext').disabled)
+   $('docClose').click()
+  }
   if(i===7)assert.ok(sample.includes('503 /plan\n200 /home\n500 /api\n503 /plan'))
   if(i===8)assert.ok(output.includes('Код выхода 1'))
   if(i===14)assert.ok(sample.includes('$2 = v2')&&sample.includes('releases/v3/health'))
@@ -123,6 +133,11 @@ try {
   }
   if(i===5){
    for(const value of ['"$@"','"$*"','"$service"','args=""','for service in','[api v2]']){
+    assert.ok($('reading').textContent.includes(value),value)
+   }
+  }
+  if(i===6){
+   for(const value of ['while IFS= read -r line','|| [[ -n $line ]]','continue','done < hosts.txt','[  lab\\one  ]']){
     assert.ok($('reading').textContent.includes(value),value)
    }
   }
