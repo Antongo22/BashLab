@@ -164,6 +164,17 @@ try {
    assert.equal($('vStaged').textContent,'PORT=81')
    $('docClose').click()
   }
+  if(i===11){
+   $('docArchive').click()
+   assert.equal($('vTarCommand').textContent,'tar -czf backup.tar.gz conf')
+   d.querySelector('[data-archive="1"]').click()
+   $('vNext').click()
+   assert.ok($('vTarResult').textContent.includes('conf/.env'))
+   d.querySelector('[data-archive="2"]').click()
+   $('vNext').click()
+   assert.ok(!$('vTarResult').textContent.includes('conf/.env'))
+   $('docClose').click()
+  }
   if(i===14)assert.ok(sample.includes('$2 = v2')&&sample.includes('releases/v3/health'))
   for(const name of Array.from($('fileTabs').children).map(b=>b.title)){
    Array.from($('fileTabs').children).find(b=>b.title===name).click()
@@ -204,6 +215,11 @@ try {
   }
   if(i===10){
    for(const value of ['[[ $line == PORT=* ]]','DB_PORT=80','found=1','(( found == 0 ))','>> app.new','mv app.new app.conf']){
+    assert.ok($('reading').textContent.includes(value),value)
+   }
+  }
+  if(i===11){
+   for(const value of ['Архивация','Сжатие','-czf','-tzf','-xzf','-C restore','conf/.env','diff -r conf restore/conf','gzip -t']){
     assert.ok($('reading').textContent.includes(value),value)
    }
   }

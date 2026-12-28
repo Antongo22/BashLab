@@ -175,6 +175,7 @@ function renderReading(){
      <button id="docExample" class="secondary">${icon(BookOpenText,16)}Пример по шагам</button>
      <button id="docMistake">${icon(Lightbulb,16)}Частая ошибка</button>
      ${n===11?'<button id="docConfig" class="secondary">Разбор app.conf по шагам</button>':''}
+     ${n===12?'<button id="docArchive" class="secondary">Проверка архива по шагам</button>':''}
      ${n===10?'<button id="docPermissions" class="secondary">Подобрать права chmod</button>':''}
      ${n===9?'<button id="docProbe" class="secondary">Опыт с return и exit</button>':''}
      ${n===8?'<button id="docLogs" class="secondary">Конвейер по шагам</button>':''}
@@ -194,6 +195,7 @@ function renderReading(){
     <div class="tip">${icon(Info,18)}<div>${md.renderInline(tip)}</div></div>`)
   click('docBasics',()=>$('tabs').children[1].click())
   if(n===11)click('docConfig',()=>docs.example(11,2))
+  if(n===12)click('docArchive',()=>docs.example(12,2))
   if(n===10)click('docPermissions',()=>docs.example(10,2))
   if(n===9)click('docProbe',()=>docs.example(9,2))
   if(n===8)click('docLogs',()=>docs.example(8,2))

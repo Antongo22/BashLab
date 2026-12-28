@@ -2,7 +2,7 @@ import {spawnSync} from 'node:child_process'
 import {terms} from './src/terms.js'
 import {JSDOM} from 'jsdom'
 import assert from 'node:assert/strict'
-import {readFileSync,mkdtempSync,writeFileSync,chmodSync,rmSync} from 'node:fs'
+import {readFileSync,mkdtempSync,mkdirSync,writeFileSync,chmodSync,rmSync} from 'node:fs'
 import {join} from 'node:path'
 import {tmpdir} from 'node:os'
 import {setTimeout as delay} from 'node:timers/promises'
@@ -29,6 +29,7 @@ try {
  assert.equal(lessonPlan[29].visual.type,'probe')
  assert.equal(lessonPlan[31].visual.type,'permissions')
  assert.equal(lessonPlan[33].visual.type,'config')
+ assert.equal(lessonPlan[35].visual.type,'archive')
  assert.equal(new Set(full.map(address)).size,full.length)
  assert.equal(lessonPlan.filter(page=>page.tab==='С нуля').length,15)
  assert.equal(new Set(lessonPlan.map(address)).size,45)
@@ -334,6 +335,51 @@ done < hosts.txt`
     $('vPrev').click()
     assert.ok($('vPrev').disabled)
    }finally{rmSync(cwd,{recursive:true,force:true})}
+  }
+  if(page.visual.type==='archive'){
+   const basic={'conf/app.env':'PORT=80\n','conf/db.ini':'db=main\n'}
+   const nested={'conf/.env':'debug=0\n','conf/new dir/site.conf':'v2\n'}
+   for(const [sample,files] of [basic,nested,nested].entries()){
+    const cwd=mkdtempSync(join(tmpdir(),'bashlab-tar-'))
+    const run=command=>{
+     const result=spawnSync('bash',['--noprofile','--norc','-c',command],{
+      cwd,encoding:'utf8',timeout:5000,env:{PATH:process.env.PATH,LC_ALL:'C',COPYFILE_DISABLE:'1'}
+     })
+     assert.equal(result.stderr,'',command)
+     return result
+    }
+    try{
+     mkdirSync(join(cwd,'conf'))
+     if(sample)mkdirSync(join(cwd,'conf/new dir'))
+     for(const [name,data] of Object.entries({...files,secret:'outside\n'}))writeFileSync(join(cwd,name),data)
+     d.querySelector(`[data-archive="${sample}"]`).click()
+     assert.equal($('vTarInput').textContent,[...Object.keys(files),'secret'].join('\n'))
+     const commands=['tar -czf backup.tar.gz '+(sample===2?'conf/*':'conf'),'tar -tzf backup.tar.gz',
+      'mkdir restore','tar -xzf backup.tar.gz -C restore','diff -r conf restore/conf']
+     for(const [k,command] of commands.entries()){
+      if(k)$('vNext').click()
+      assert.equal($('vTarCommand').textContent,command)
+      const result=run(command)
+      const expected=sample===2&&k===4?1:0
+      assert.equal(result.status,expected,command)
+      const shown=$('vTarResult').textContent
+      if(k===0)assert.equal(run('gzip -t backup.tar.gz').status,0)
+      if(k===1)assert.deepEqual(shown.split('\n').sort(),result.stdout.trimEnd().split('\n').sort())
+      if(k===3){
+       const paths=Object.keys(files).filter(name=>sample!==2||name!=='conf/.env')
+       assert.equal(shown,paths.map(name=>'restore/'+name).join('\n'))
+       for(const name of paths)assert.equal(read(join(cwd,'restore',name)),files[name])
+      }
+      if(k===4)assert.equal(shown,String(result.status))
+     }
+     assert.ok($('vNext').disabled)
+    }finally{rmSync(cwd,{recursive:true,force:true})}
+   }
+   $('vReset').click()
+   d.dispatchEvent(new w.KeyboardEvent('keydown',{key:'ArrowDown'}))
+   assert.equal($('vTarCommand').textContent,'tar -tzf backup.tar.gz')
+   $('vPrev').click()
+   assert.ok($('vPrev').disabled)
   }
   if(page.visual.type==='pipeline'){
    d.querySelector('[data-rule="on"]').click()

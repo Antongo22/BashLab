@@ -1,3 +1,4 @@
+import {archives,archiveSteps} from './archive.js'
 import {configs,configSteps} from './config.js'
 import {examples as fileExamples,classes,rights,fileMode,weights} from './permissions.js'
 import {journals,logSteps} from './logs.js'
@@ -193,6 +194,22 @@ export function setupVisuals({icon,esc,formatCode,progress}){
        <div class="v-log-columns">
         <div><small>app.conf</small><pre class="v-file" id="vOriginal"></pre></div>
         <div><small>app.new</small><pre class="v-file" id="vStaged"></pre></div>
+       </div>
+     </div>
+     <div id="vStatus" aria-live="polite"></div></div>`)
+   case 'archive':return pane('Проверка резервной копии',`<div class="v-body">
+     ${choice('archive',archives.map(([title],i)=>[i,title]))}
+     <div class="v-pair"><strong id="vArchiveStep"></strong>
+       <div class="v-bar">
+        <button id="vPrev" aria-label="Предыдущий шаг" title="Предыдущий шаг (↑)">${icon(ChevronLeft,18)}</button>
+        <button id="vNext" aria-label="Следующий шаг" title="Следующий шаг (↓)">${icon(ChevronRight,18)}</button>
+       </div>
+     </div>
+     <div class="v-example" aria-live="polite">
+       <pre id="vTarCommand"></pre>
+       <div class="v-log-columns">
+        <div><small>Исходные файлы</small><pre class="v-file" id="vTarInput"></pre></div>
+        <div><small id="vTarLabel"></small><pre class="v-file" id="vTarResult"></pre></div>
        </div>
      </div>
      <div id="vStatus" aria-live="polite"></div></div>`)
@@ -502,6 +519,32 @@ exit "$status"`
    for(const el of items('run'))el.onclick=()=>choose(sample,+el.dataset.run)
    $('vReset').onclick=()=>choose(0,1)
    choose(0,1)
+  }
+  if(v.type==='archive'){
+   let steps,index
+   function showStep(pos){
+    index=Math.max(0,Math.min(pos,steps.length-1))
+    const [title,command,label,result,note]=steps[index]
+    set('vArchiveStep',`${index+1} / ${steps.length} · ${title}`)
+    set('vTarCommand',command)
+    set('vTarLabel',label)
+    set('vTarResult',result)
+    set('vStatus',note)
+    $('vPrev').disabled=index===0
+    $('vNext').disabled=index===steps.length-1
+   }
+   function choose(sample){
+    mark('archive',sample)
+    set('vTarInput',[...archives[sample][1],'secret'].join('\n'))
+    steps=archiveSteps(archives[sample])
+    showStep(0)
+   }
+   move=delta=>{showStep(index+delta);return true}
+   $('vNext').onclick=()=>move(1)
+   $('vPrev').onclick=()=>move(-1)
+   for(const el of items('archive'))el.onclick=()=>choose(+el.dataset.archive)
+   $('vReset').onclick=()=>choose(0)
+   choose(0)
   }
   if(v.type==='pipeline'){
    let sample,rule
