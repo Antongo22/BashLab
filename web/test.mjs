@@ -131,7 +131,18 @@ try {
    assert.ok(output.includes($('vResult').textContent))
    $('docClose').click()
   }
-  if(i===8)assert.ok(output.includes('Код выхода 1'))
+  if(i===8){
+   assert.ok(output.includes('Код выхода 1'))
+   $('docProbe').click()
+   $('vNext').click()
+   assert.ok($('vStatus').textContent.includes('→ 1'))
+   d.querySelector('[data-mode="last"]').click()
+   assert.ok($('vStatus').textContent.includes('→ 0'))
+   d.querySelector('[data-mode="exit"]').click()
+   assert.equal($('vPrinted').textContent,'green down')
+   assert.ok($('vNext').disabled)
+   $('docClose').click()
+  }
   if(i===14)assert.ok(sample.includes('$2 = v2')&&sample.includes('releases/v3/health'))
   for(const name of Array.from($('fileTabs').children).map(b=>b.title)){
    Array.from($('fileTabs').children).find(b=>b.title===name).click()
@@ -157,6 +168,11 @@ try {
   }
   if(i===7){
    for(const value of ['конвейер |','$0','$1 >= 500 && $1 < 600','/plan\n/api\n/plan','/api\n/plan\n/plan','uniq -c','print $1, $2']){
+    assert.ok($('reading').textContent.includes(value),value)
+   }
+  }
+  if(i===8){
+   for(const value of ['case "$node" in',';;','*)','esac','return 1','exit 1','probe "$node" || status=1','exit "$status"']){
     assert.ok($('reading').textContent.includes(value),value)
    }
   }

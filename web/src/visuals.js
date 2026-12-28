@@ -40,6 +40,23 @@ function readSteps(text,keepTail){
  return steps
 }
 
+const nodeLists=['green blue','blue green','blue blue','red blue']
+function probeSteps(args,mode){
+ const steps=[],printed=[]
+ let status=0
+ for(const node of args.split(' ')){
+  const state=node==='blue'?'ok':node==='green'?'down':'unknown'
+  const code=state==='ok'?0:1
+  const stop=mode==='exit'&&code===1
+  const before=status
+  printed.push(node+' '+state)
+  if(!stop&&(mode==='last'||code))status=code
+  steps.push({node,branch:state==='unknown'?'*)':node+')',code,stop,before,status,output:printed.join('\n')})
+  if(stop)break
+ }
+ return steps
+}
+
 // All examples are local to the slide. Only the editor calls the lab runner.
 export function setupVisuals({icon,esc,formatCode,progress}){
  const $=id=>document.getElementById(id)
@@ -128,6 +145,20 @@ export function setupVisuals({icon,esc,formatCode,progress}){
         <div><small id="vSource"></small><pre class="v-file" id="vInput"></pre></div>
         <div><small>Вывод · stdout</small><pre class="v-file" id="vResult"></pre></div>
        </div>
+     </div>
+     <div id="vStatus" aria-live="polite"></div></div>`)
+   case 'probe':return pane('Проверка узлов',`<div class="v-body">
+     ${choice('nodes',nodeLists.map((args,i)=>[i,args]))}
+     ${choice('mode',[['keep','|| status=1'],['exit','exit при сбое'],['last','status=$?']])}
+     <div class="v-pair"><strong id="vCall"></strong>
+       <div class="v-bar">
+        <button id="vPrev" aria-label="Предыдущий вызов probe" title="Предыдущий вызов (↑)">${icon(ChevronLeft,18)}</button>
+        <button id="vNext" aria-label="Следующий вызов probe" title="Следующий вызов (↓)">${icon(ChevronRight,18)}</button>
+       </div>
+     </div>
+     <div class="v-example" aria-live="polite">
+       <small id="vBranch"></small><pre class="v-file" id="vDecision"></pre>
+       <small>stdout к этому шагу</small><pre id="vPrinted" class="v-file"></pre>
      </div>
      <div id="vStatus" aria-live="polite"></div></div>`)
    case 'pipeline':return pane('Статус конвейера',`<div class="v-body">
@@ -320,6 +351,56 @@ export function setupVisuals({icon,esc,formatCode,progress}){
    for(const el of items('sorting'))el.onclick=()=>choose(journal,el.dataset.sorting,true)
    $('vReset').onclick=()=>choose(0,'on',false)
    choose(0,'on',false)
+  }
+  if(v.type==='probe'){
+   let sample,mode,steps,index
+   area.querySelector('.d-copy').insertAdjacentHTML('beforeend',`<div class="v-stage v-example"><pre id="vProbe"></pre></div>`)
+   function showStep(pos){
+    index=Math.max(0,Math.min(pos,steps.length-1))
+    const {node,branch,code,stop,before,status,output}=steps[index]
+    const last=index===steps.length-1
+    for(const el of $('vProbe').children)el.classList.toggle('v-picked',el.textContent.trimStart().startsWith(branch))
+    set('vCall',`Вызов ${index+1} · probe ${node}`)
+    set('vBranch',`$1 = ${node} · ветка ${branch} · ${stop?'exit':'return'} ${code}`)
+    const action=mode==='last'?'status=$?':code?'status=1':'Присваивание пропущено'
+    set('vDecision',stop?'Выход из скрипта внутри probe':`${action} · status: ${before} → ${status}`)
+    const result=stop?'exit 1 · Обработка сразу остановлена.':
+     last?`exit "$status" → ${status}.`:`Дальше проверяем ${steps[index+1].node}.`
+    set('vStatus',mode==='last'&&before===1&&!code?result+' Последний успех скрыл ошибку.':result)
+    set('vPrinted',output)
+    $('vPrev').disabled=index===0
+    $('vNext').disabled=last
+   }
+   function choose(list,rule,pos){
+    sample=list
+    mode=rule
+    mark('nodes',list)
+    mark('mode',rule)
+    const fail=rule==='exit'?'exit 1':'return 1'
+    const call=rule==='last'?'probe "$node"; status=$?':'probe "$node" || status=1'
+    const code=`probe() {
+  case "$1" in
+    blue)  printf "%s ok\\n" "$1"; return 0 ;;
+    green) printf "%s down\\n" "$1"; ${fail} ;;
+    *) printf "%s unknown\\n" "$1"; ${fail} ;;
+  esac
+}
+status=0
+for node in "$@"; do
+  ${call}
+done
+exit "$status"`
+    $('vProbe').innerHTML=code.split('\n').map(line=>`<span>${esc(line)}</span>`).join('\n')
+    steps=probeSteps(nodeLists[list],rule)
+    showStep(pos)
+   }
+   move=delta=>{showStep(index+delta);return true}
+   $('vNext').onclick=()=>move(1)
+   $('vPrev').onclick=()=>move(-1)
+   for(const el of items('nodes'))el.onclick=()=>choose(+el.dataset.nodes,mode,0)
+   for(const el of items('mode'))el.onclick=()=>choose(sample,el.dataset.mode,index)
+   $('vReset').onclick=()=>choose(0,'keep',0)
+   choose(0,'keep',0)
   }
   if(v.type==='pipeline'){
    let sample,rule

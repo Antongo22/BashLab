@@ -26,6 +26,7 @@ try {
  assert.equal(lessonPlan[21].visual.type,'loop')
  assert.equal(lessonPlan[24].visual.type,'while')
  assert.equal(lessonPlan[27].visual.type,'logs')
+ assert.equal(lessonPlan[29].visual.type,'probe')
  assert.equal(new Set(full.map(address)).size,full.length)
  assert.equal(lessonPlan.filter(page=>page.tab==='С нуля').length,15)
  assert.equal(new Set(lessonPlan.map(address)).size,45)
@@ -211,6 +212,40 @@ done < hosts.txt`
     $('vPrev').click()
     assert.equal($('vResult').textContent,'/plan\n/api\n/plan')
    }finally{rmSync(cwd,{recursive:true,force:true})}
+  }
+  if(page.visual.type==='probe'){
+   const lists=['green blue','blue green','blue blue','red blue']
+   for(const [i,args] of lists.entries()){
+    for(const mode of ['keep','exit','last']){
+     d.querySelector(`[data-nodes="${i}"]`).click()
+     d.querySelector(`[data-mode="${mode}"]`).click()
+     const code=$('vProbe').textContent
+     const nodes=args.split(' ')
+     for(let j=0;j<nodes.length;j++){
+      const run=spawnSync('bash',['--noprofile','--norc','-c',code,'task.sh',...nodes.slice(0,j+1)],{
+       encoding:'utf8',env:{PATH:process.env.PATH,LC_ALL:'C'},timeout:3000
+      })
+      assert.equal(run.stderr,'')
+      assert.equal($('vPrinted').textContent,run.stdout.trimEnd())
+      const branch=nodes[j]==='red'?'*)':nodes[j]+')'
+      assert.ok($('vProbe').querySelector('.v-picked').textContent.trimStart().startsWith(branch))
+      const stop=mode==='exit'&&nodes[j]!=='blue'
+      assert.equal($('vNext').disabled,stop||j===nodes.length-1)
+      if(!stop)assert.ok($('vDecision').textContent.endsWith('→ '+run.status))
+      if($('vNext').disabled){
+       assert.ok($('vStatus').textContent.startsWith(stop?'exit 1':`exit "$status" → ${run.status}`))
+       break
+      }
+      $('vNext').click()
+     }
+    }
+   }
+   $('vReset').click()
+   assert.ok($('vPrev').disabled)
+   d.dispatchEvent(new w.KeyboardEvent('keydown',{key:'ArrowDown'}))
+   assert.equal($('vPrinted').textContent,'green down\nblue ok')
+   $('vPrev').click()
+   assert.equal($('vPrinted').textContent,'green down')
   }
   if(page.visual.type==='pipeline'){
    d.querySelector('[data-rule="on"]').click()

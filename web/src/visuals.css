@@ -129,3 +129,6 @@
 .v-log-columns pre.v-file{padding:.5em;min-height:6.4em;font-size:.88em}
 #vCommand{margin:0 0 .8em;line-height:1.45}
 @media (max-width:520px){.v-log-columns{grid-template-columns:1fr}.v-log-columns pre.v-file{min-height:0}}
+.v-stage.v-example{padding:.75em 1em;font-size:clamp(12px,1.26cqw,22px)}
+.v-stage.v-example pre{margin:0;line-height:1.45}
+#vProbe .v-picked{color:#fff;background:#284864;box-shadow:-3px 0 #ffda8b}
