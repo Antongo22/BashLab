@@ -207,7 +207,19 @@ try {
    assert.equal($('vReport').textContent,'a\nz')
    $('docClose').click()
   }
-  if(i===14)assert.ok(sample.includes('$2 = v2')&&sample.includes('releases/v3/health'))
+  if(i===14){
+   assert.ok(sample.includes('$2 = v2')&&sample.includes('releases/v3/health'))
+   $('docRelease').click()
+   const deploy=d.querySelector('[data-release="deploy v2"]')
+   deploy.click()
+   deploy.click()
+   assert.equal($('vActive').textContent,'v2')
+   assert.equal($('vSaved').textContent,'v1')
+   d.querySelector('[data-release="rollback"]').click()
+   assert.equal($('vReleaseOutput').textContent,'stdout · active=v1')
+   assert.equal($('vSaved').textContent,'v2')
+   $('docClose').click()
+  }
   for(const name of Array.from($('fileTabs').children).map(b=>b.title)){
    Array.from($('fileTabs').children).find(b=>b.title===name).click()
    assert.equal($('fileTabs').querySelector('.active').title,name)
@@ -263,6 +275,12 @@ try {
   if(i===13){
    for(const value of ['cat "$1"','sort -u','set -o pipefail','$(...)','tmp=$(mktemp ./report.XXXXXX) || exit 1',
     'trap \'rm -f "$tmp"\' EXIT','false || exit 1','mv "$tmp" report','Очистка']){
+    assert.ok($('reading').textContent.includes(value),value)
+   }
+  }
+  if(i===14){
+   for(const value of ['deploy v2','rollback','active=$(cat current)','target=$(cat previous)','^v[0-9]+$',
+    'releases/$target/health','$(cat "$health") != ok','unhealthy','usage','[[ $target != "$active" ]]','идемпотентностью']){
     assert.ok($('reading').textContent.includes(value),value)
    }
   }

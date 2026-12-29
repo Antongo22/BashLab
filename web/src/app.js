@@ -178,6 +178,7 @@ function renderReading(){
      ${n===12?'<button id="docArchive" class="secondary">Проверка архива по шагам</button>':''}
      ${n===13?'<button id="docRotation" class="secondary">Сравнить --dry-run и --apply</button>':''}
      ${n===14?'<button id="docReport" class="secondary">Проверить отчёт по шагам</button>':''}
+     ${n===15?'<button id="docRelease" class="secondary">Выпуск и откат версий</button>':''}
      ${n===10?'<button id="docPermissions" class="secondary">Подобрать права chmod</button>':''}
      ${n===9?'<button id="docProbe" class="secondary">Опыт с return и exit</button>':''}
      ${n===8?'<button id="docLogs" class="secondary">Конвейер по шагам</button>':''}
@@ -203,6 +204,7 @@ function renderReading(){
   if(n===12)click('docArchive',()=>docs.example(12,2))
   if(n===13)click('docRotation',()=>docs.example(13,2))
   if(n===14)click('docReport',()=>docs.example(14,2))
+  if(n===15)click('docRelease',()=>docs.example(15,2))
   if(n===10)click('docPermissions',()=>docs.example(10,2))
   if(n===9)click('docProbe',()=>docs.example(9,2))
   if(n===8)click('docLogs',()=>docs.example(8,2))

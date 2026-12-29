@@ -1,3 +1,4 @@
+import {releaseCommands,runRelease} from './release.js'
 import {sources,reportSteps} from './report.js'
 import {rotationInputs,rotate} from './rotation.js'
 import {archives,archiveSteps} from './archive.js'
@@ -255,6 +256,18 @@ export function setupVisuals({icon,esc,formatCode,progress}){
         <div><small>report</small><pre class="v-file" id="vReport"></pre></div>
        </div>
        <strong id="vReportStatus"></strong>
+     </div>
+     <div id="vStatus" aria-live="polite"></div></div>`)
+   case 'release':return pane('Выпуск и откат',`<div class="v-body">
+     ${choice('release',releaseCommands.map(cmd=>[cmd,cmd]))}
+     <div class="v-strip">
+       <div>current · активна<b id="vActive"></b></div>
+       <div>previous · для отката<b id="vSaved"></b></div>
+     </div>
+     <div class="v-example" aria-live="polite">
+       <small id="vReleaseStep"></small>
+       <pre id="vHealth"></pre>
+       <div class="v-pair"><strong id="vReleaseOutput"></strong><small id="vReleaseCode"></small></div>
      </div>
      <div id="vStatus" aria-live="polite"></div></div>`)
    case 'progress':{
@@ -665,6 +678,32 @@ exit "$status"`
    for(const el of items('rule'))el.onclick=()=>choose(sample,el.dataset.rule,index)
    $('vReset').onclick=()=>choose(2,'on',0)
    choose(2,'on',0)
+  }
+  if(v.type==='release'){
+   let state,step
+   function show(command){
+    const {current,previous,check,code,output,note}=state
+    set('vActive',current)
+    set('vSaved',previous)
+    set('vReleaseStep',step?`Шаг ${step} · bash task.sh ${command}`:'Исходные файлы')
+    set('vHealth',check)
+    set('vReleaseOutput',step?`${code?'stderr':'stdout'} · ${output}`:'Выбери команду')
+    set('vReleaseCode',step?'Код '+code:'')
+    set('vStatus',note)
+   }
+   function resetRelease(){
+    step=0
+    state={current:'v1',previous:'v0',check:'v2 · ok     v3 · down     v9 · нет файла',
+     note:'Работает v1. Если выполнить rollback прямо сейчас, активной станет v0.'}
+    show()
+   }
+   for(const el of items('release'))el.onclick=()=>{
+    state=runRelease(state,el.dataset.release)
+    step++
+    show(el.dataset.release)
+   }
+   $('vReset').onclick=resetRelease
+   resetRelease()
   }
   if(v.type==='progress')for(const el of items('lesson'))el.onclick=()=>openLesson(+el.dataset.lesson)
  }

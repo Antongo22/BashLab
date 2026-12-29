@@ -1,3 +1,4 @@
+import {releaseTheory} from './src/release-theory.js'
 import {reportTheory} from './src/report-theory.js'
 import {rotationTheory} from './src/rotation-theory.js'
 import {archiveTheory} from './src/archive-theory.js'
@@ -80,6 +81,7 @@ course.forEach(([label,mins,summary,steps,,tip],i)=>{
   ...(id==='12'?[archiveTheory(block,fence)]:[]),
   ...(id==='13'?[rotationTheory(block,fence)]:[]),
   ...(id==='14'?[reportTheory(block,fence)]:[]),
+  ...(id==='15'?[releaseTheory(block,fence)]:[]),
   '### '+title,lead,block(lines.map(row=>row[0]).join('\n')),
   ...lines.map(([,explanation],j)=> (j+1)+'. '+explanation),
   detail,'### '+error,'До исправления',block(before),'После исправления',block(after),result,

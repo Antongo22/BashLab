@@ -157,3 +157,5 @@
 #vReportStatus{display:block;color:#ffda8b;font:500 .9em var(--mono);min-height:1.3em;margin-top:.5em}
 #vReportCmd{margin:0 0 .6em}
 #vTmp,#vReport{min-height:3.8em}
+#vReleaseOutput{font:500 1em var(--mono);color:#a7f3d0}
+#vHealth{margin:.5em 0 .85em}

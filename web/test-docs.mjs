@@ -32,6 +32,7 @@ try {
  assert.equal(lessonPlan[35].visual.type,'archive')
  assert.equal(lessonPlan[37].visual.type,'rotation')
  assert.equal(lessonPlan[40].visual.type,'pipeline')
+ assert.equal(lessonPlan[43].visual.type,'release')
  assert.equal(new Set(full.map(address)).size,full.length)
  assert.equal(lessonPlan.filter(page=>page.tab==='С нуля').length,15)
  assert.equal(new Set(lessonPlan.map(address)).size,45)
@@ -516,6 +517,43 @@ done < hosts.txt`
    assert.match($('vReportCmd').textContent,/trap/)
    $('vPrev').click()
    assert.ok($('vPrev').disabled)
+  }
+  if(page.visual.type==='release'){
+   const solution=read('../solutions/15/task.sh')
+   const scenarios=[
+    ['deploy v2','deploy v2','deploy v3','deploy v9','deploy vX','rollback v2','rollback','rollback'],
+    ['rollback','deploy v3','deploy v2','rollback']
+   ]
+   for(const commands of scenarios){
+    const cwd=mkdtempSync(join(tmpdir(),'bashlab-release-'))
+    try{
+     writeFileSync(join(cwd,'current'),'v1\n')
+     writeFileSync(join(cwd,'previous'),'v0\n')
+     for(const [version,status] of [['v2','ok'],['v3','down']]){
+      mkdirSync(join(cwd,'releases',version),{recursive:true})
+      writeFileSync(join(cwd,'releases',version,'health'),status+'\n')
+     }
+     $('vReset').click()
+     assert.equal($('vActive').textContent,'v1')
+     assert.equal($('vSaved').textContent,'v0')
+     for(const [index,command] of commands.entries()){
+      const run=spawnSync('bash',['--noprofile','--norc','-c',solution,'task.sh',...command.split(' ')],{
+       cwd,encoding:'utf8',timeout:3000,env:{LC_ALL:'C',PATH:process.env.PATH}
+      })
+      d.querySelector(`[data-release="${command}"]`).click()
+      assert.equal($('vReleaseStep').textContent,`Шаг ${index+1} · bash task.sh ${command}`)
+      assert.equal($('vActive').textContent,read(join(cwd,'current')).trimEnd())
+      assert.equal($('vSaved').textContent,read(join(cwd,'previous')).trimEnd())
+      assert.equal($('vReleaseCode').textContent,'Код '+run.status)
+      assert.equal($('vReleaseOutput').textContent,(run.status?'stderr':'stdout')+' · '+(run.stdout+run.stderr).trimEnd())
+      assert.equal(run.status?run.stdout:run.stderr,'')
+      if(command==='deploy v3')assert.match($('vHealth').textContent,/down/)
+      if(command==='deploy v9')assert.match($('vHealth').textContent,/нет файла/)
+      if(command==='rollback')assert.match($('vHealth').textContent,/без проверки/)
+     }
+    }finally{rmSync(cwd,{recursive:true,force:true})}
+   }
+   $('vReset').click()
   }
   $('docNext').click()
  }
