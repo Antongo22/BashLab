@@ -1,3 +1,4 @@
+import {rotationInputs,rotate} from './rotation.js'
 import {archives,archiveSteps} from './archive.js'
 import {configs,configSteps} from './config.js'
 import {examples as fileExamples,classes,rights,fileMode,weights} from './permissions.js'
@@ -224,6 +225,17 @@ export function setupVisuals({icon,esc,formatCode,progress}){
         <div><small>Исходные файлы</small><pre class="v-file" id="vTarInput"></pre></div>
         <div><small id="vTarLabel"></small><pre class="v-file" id="vTarResult"></pre></div>
        </div>
+     </div>
+     <div id="vStatus" aria-live="polite"></div></div>`)
+   case 'rotation':return pane('Ротация журналов',`<div class="v-body">
+     ${choice('rotation',rotationInputs.map(([title],i)=>[i,title]))}
+     ${choice('action',['--dry-run','--apply','--force'].map(arg=>[arg,arg]))}
+     <div class="v-pair"><code>nullglob</code>${choice('glob',[['on','Вкл'],['off','Выкл']])}<strong id="vRotationCode"></strong></div>
+     <div class="v-example v-rotation" aria-live="polite">
+       <div><small id="vForCount"></small><pre class="v-file" id="vForPaths"></pre></div>
+       <div><small>stdout</small><pre class="v-file" id="vRotationOut"></pre></div>
+       <div><small>logs/ после запуска</small><pre class="v-file" id="vRotationLogs"></pre></div>
+       <div><small>archive/ после запуска</small><pre class="v-file" id="vRotationArchive"></pre></div>
      </div>
      <div id="vStatus" aria-live="polite"></div></div>`)
    case 'pipeline':return pane('Статус конвейера',`<div class="v-body">
@@ -583,6 +595,31 @@ exit "$status"`
    for(const el of items('archive'))el.onclick=()=>choose(+el.dataset.archive)
    $('vReset').onclick=()=>choose(0)
    choose(0)
+  }
+  if(v.type==='rotation'){
+   let sample,mode,glob
+   const listing=items=>items===null?'(нет папки)':items.join('\n')||'(пусто)'
+   function paint(input,action,option){
+    sample=input
+    mode=action
+    glob=option
+    mark('rotation',sample)
+    mark('action',mode)
+    mark('glob',glob)
+    const result=rotate(sample,mode,glob==='on')
+    set('vForCount',result.code===2?'До for не дошли':'Пути для for · '+result.paths.length)
+    set('vForPaths',listing(result.paths))
+    set('vRotationOut',listing(result.stdout))
+    set('vRotationLogs',listing(result.logs))
+    set('vRotationArchive',listing(result.archive))
+    set('vRotationCode','Код '+result.code)
+    set('vStatus',result.note)
+   }
+   for(const el of items('rotation'))el.onclick=()=>paint(+el.dataset.rotation,mode,glob)
+   for(const el of items('action'))el.onclick=()=>paint(sample,el.dataset.action,glob)
+   for(const el of items('glob'))el.onclick=()=>paint(sample,mode,el.dataset.glob)
+   $('vReset').onclick=()=>paint(0,'--dry-run','on')
+   paint(0,'--dry-run','on')
   }
   if(v.type==='pipeline'){
    let sample,rule

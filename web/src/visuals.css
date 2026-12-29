@@ -151,3 +151,6 @@
 .v-example:has(#vFound) .v-pair{margin-bottom:.65em}
 #vFound,#vConfigAction{font:500 .9em var(--mono);overflow-wrap:anywhere}
 #vFound{color:#ffda8b}
+.v-rotation{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.65em;padding:.8em;font-size:.9em}
+.v-rotation pre.v-file{padding:.35em .6em}
+@media (max-width:440px){.v-rotation{grid-template-columns:1fr}}

@@ -1,3 +1,4 @@
+import {rotationTheory} from './src/rotation-theory.js'
 import {archiveTheory} from './src/archive-theory.js'
 import {configTheory} from './src/config-theory.js'
 import {permissionsTheory} from './src/permissions-theory.js'
@@ -76,6 +77,7 @@ course.forEach(([label,mins,summary,steps,,tip],i)=>{
   ...(id==='10'?[permissionsTheory(block,fence,inline)]:[]),
   ...(id==='11'?[configTheory(block,fence)]:[]),
   ...(id==='12'?[archiveTheory(block,fence)]:[]),
+  ...(id==='13'?[rotationTheory(block,fence)]:[]),
   '### '+title,lead,block(lines.map(row=>row[0]).join('\n')),
   ...lines.map(([,explanation],j)=> (j+1)+'. '+explanation),
   detail,'### '+error,'До исправления',block(before),'После исправления',block(after),result,

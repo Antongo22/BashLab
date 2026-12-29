@@ -2,7 +2,7 @@ import {spawnSync} from 'node:child_process'
 import {terms} from './src/terms.js'
 import {JSDOM} from 'jsdom'
 import assert from 'node:assert/strict'
-import {readFileSync,mkdtempSync,mkdirSync,writeFileSync,chmodSync,rmSync} from 'node:fs'
+import {readFileSync,readdirSync,mkdtempSync,mkdirSync,writeFileSync,chmodSync,rmSync} from 'node:fs'
 import {join} from 'node:path'
 import {tmpdir} from 'node:os'
 import {setTimeout as delay} from 'node:timers/promises'
@@ -30,6 +30,7 @@ try {
  assert.equal(lessonPlan[31].visual.type,'permissions')
  assert.equal(lessonPlan[33].visual.type,'config')
  assert.equal(lessonPlan[35].visual.type,'archive')
+ assert.equal(lessonPlan[37].visual.type,'rotation')
  assert.equal(new Set(full.map(address)).size,full.length)
  assert.equal(lessonPlan.filter(page=>page.tab==='С нуля').length,15)
  assert.equal(new Set(lessonPlan.map(address)).size,45)
@@ -418,6 +419,46 @@ done < hosts.txt`
    assert.equal($('vTarCommand').textContent,'tar -tzf backup.tar.gz')
    $('vPrev').click()
    assert.ok($('vPrev').disabled)
+  }
+  if(page.visual.type==='rotation'){
+   const script=read('../solutions/13/task.sh').replace('for file in logs/*.log; do',
+    'for file in logs/*.log; do\n    printf "%s\\n" "$file" >> paths')
+   const journals=['api.log','web old.log']
+   const inputs=[[...journals,'keep.txt'],['readme'],['keep.txt']]
+   for(const [sample,files] of inputs.entries()){
+    for(const mode of ['--dry-run','--apply','--force']){
+     for(const glob of ['on','off']){
+      const cwd=mkdtempSync(join(tmpdir(),'bashlab-rotation-'))
+      const listing=dir=>readdirSync(join(cwd,dir)).sort().join('\n')||'(пусто)'
+      try{
+       mkdirSync(join(cwd,'logs'))
+       for(const name of files)writeFileSync(join(cwd,'logs',name),name)
+       if(sample===2){
+        mkdirSync(join(cwd,'archive'))
+        for(const name of journals)writeFileSync(join(cwd,'archive',name),name)
+       }
+       writeFileSync(join(cwd,'paths'),'')
+       const code=glob==='on'?script:script.replace('shopt -s nullglob','shopt -u nullglob')
+       const run=spawnSync('bash',['--noprofile','--norc','-c',code,'task.sh',mode],{
+        cwd,encoding:'utf8',timeout:3000,env:{LC_ALL:'C',PATH:process.env.PATH}
+       })
+       d.querySelector(`[data-rotation="${sample}"]`).click()
+       d.querySelector(`[data-action="${mode}"]`).click()
+       d.querySelector(`[data-glob="${glob}"]`).click()
+       assert.equal($('vForPaths').textContent,read(join(cwd,'paths')).trimEnd()||'(пусто)')
+       assert.equal($('vRotationOut').textContent,run.stdout.trimEnd()||'(пусто)')
+       assert.equal($('vRotationCode').textContent,'Код '+run.status)
+       assert.equal($('vRotationLogs').textContent,listing('logs'))
+       assert.equal($('vRotationArchive').textContent,readdirSync(cwd).includes('archive')?listing('archive'):'(нет папки)')
+       if(mode==='--force')assert.equal(run.stderr,'usage\n')
+       else if(run.status===1)assert.ok(run.stderr.includes('logs/*.log'))
+       else assert.equal(run.stderr,'')
+      }finally{rmSync(cwd,{recursive:true,force:true})}
+     }
+    }
+   }
+   $('vReset').click()
+   assert.equal($('vRotationOut').textContent,'api.log\nweb old.log')
   }
   if(page.visual.type==='pipeline'){
    d.querySelector('[data-rule="on"]').click()

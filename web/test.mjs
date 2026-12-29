@@ -182,6 +182,18 @@ try {
    assert.ok(!$('vTarResult').textContent.includes('conf/.env'))
    $('docClose').click()
   }
+  if(i===12){
+   $('docRotation').click()
+   assert.equal($('vForPaths').textContent,'logs/api.log\nlogs/web old.log')
+   d.querySelector('[data-action="--apply"]').click()
+   assert.equal($('vRotationArchive').textContent,'api.log\nweb old.log')
+   d.querySelector('[data-rotation="2"]').click()
+   assert.equal($('vForPaths').textContent,'(пусто)')
+   d.querySelector('[data-glob="off"]').click()
+   assert.equal($('vForPaths').textContent,'logs/*.log')
+   assert.equal($('vRotationCode').textContent,'Код 1')
+   $('docClose').click()
+  }
   if(i===14)assert.ok(sample.includes('$2 = v2')&&sample.includes('releases/v3/health'))
   for(const name of Array.from($('fileTabs').children).map(b=>b.title)){
    Array.from($('fileTabs').children).find(b=>b.title===name).click()
@@ -227,6 +239,11 @@ try {
   }
   if(i===11){
    for(const value of ['Архивация','Сжатие','-czf','-tzf','-xzf','-C restore','conf/.env','diff -r conf restore/conf','gzip -t']){
+    assert.ok($('reading').textContent.includes(value),value)
+   }
+  }
+  if(i===12){
+   for(const value of ['logs/*.log','shopt -s nullglob','shopt -u nullglob','${file#*/}','${file##*/}','--dry-run','--apply','mv "$file" archive/','web old.log']){
     assert.ok($('reading').textContent.includes(value),value)
    }
   }
