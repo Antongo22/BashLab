@@ -31,6 +31,7 @@ try {
  assert.equal(lessonPlan[33].visual.type,'config')
  assert.equal(lessonPlan[35].visual.type,'archive')
  assert.equal(lessonPlan[37].visual.type,'rotation')
+ assert.equal(lessonPlan[40].visual.type,'pipeline')
  assert.equal(new Set(full.map(address)).size,full.length)
  assert.equal(lessonPlan.filter(page=>page.tab==='С нуля').length,15)
  assert.equal(new Set(lessonPlan.map(address)).size,45)
@@ -461,12 +462,60 @@ done < hosts.txt`
    assert.equal($('vRotationOut').textContent,'api.log\nweb old.log')
   }
   if(page.visual.type==='pipeline'){
-   d.querySelector('[data-rule="on"]').click()
-   assert.equal($('vValue').textContent,'1')
-   d.querySelector('[data-sample="b"]').click()
-   assert.equal($('vValue').textContent,'0')
+   const solution=read('../solutions/14/task.sh')
+   // Capture both command statuses and file contents before mv or exit runs.
+   const trace='    printf "%s\\n" "${PIPESTATUS[@]}" > codes\n    cp "$tmp" staged\n    cp report before\n'
+   const script=solution.replace('; then\n','; then\n'+trace).replace('\nelse\n','\nelse\n'+trace)
+   const contents=value=>value.trimEnd()||'(пусто)'
+   const inputs=[['events','z\na\nz\n'],['app log',''],['missing',null]]
+   for(const [sample,[name,data]] of inputs.entries()){
+    for(const rule of ['on','off']){
+     const cwd=mkdtempSync(join(tmpdir(),'bashlab-report-'))
+     try{
+      writeFileSync(join(cwd,'report'),'old\n')
+      if(data!==null)writeFileSync(join(cwd,name),data)
+      const code=rule==='on'?script:script.replace('set -o pipefail','set +o pipefail')
+      const run=spawnSync('bash',['--noprofile','--norc','-c',code,'task.sh',name],{
+       cwd,encoding:'utf8',timeout:3000,env:{LC_ALL:'C',PATH:process.env.PATH}
+      })
+      assert.equal(run.status,data===null&&rule==='on'?1:0,run.stderr)
+      assert.equal(run.stdout,'')
+      assert.equal(Boolean(run.stderr),data===null)
+      const [cat,sort]=read(join(cwd,'codes')).trimEnd().split('\n')
+      const staged=contents(read(join(cwd,'staged')))
+      const final=contents(read(join(cwd,'report')))
+      assert.equal(read(join(cwd,'before')),'old\n')
+      assert.ok(!readdirSync(cwd).some(path=>path.startsWith('report.')))
+      if(data!==null)assert.equal(read(join(cwd,name)),data)
+      $('vReset').click()
+      d.querySelector(`[data-source="${sample}"]`).click()
+      d.querySelector(`[data-rule="${rule}"]`).click()
+      assert.equal($('vTmp').textContent,'(пусто)')
+      assert.equal($('vReport').textContent,'old')
+      $('vNext').click()
+      assert.match($('vReportCmd').textContent,/trap .* EXIT/)
+      assert.equal($('vTmp').textContent,'(пусто)')
+      $('vNext').click()
+      assert.equal($('vReportStatus').textContent,`cat ${cat} · sort ${sort} · итог ${run.status}`)
+      assert.equal($('vTmp').textContent,staged)
+      assert.equal($('vReport').textContent,'old')
+      $('vNext').click()
+      assert.equal($('vReportCmd').textContent,run.status?'exit 1':'mv "$tmp" report')
+      assert.equal($('vTmp').textContent,run.status?staged:'(нет файла)')
+      assert.equal($('vReport').textContent,final)
+      $('vNext').click()
+      assert.equal($('vReportStatus').textContent,'Код скрипта '+run.status)
+      assert.equal($('vTmp').textContent,'(нет файла)')
+      assert.equal($('vReport').textContent,final)
+      assert.ok($('vNext').disabled)
+     }finally{rmSync(cwd,{recursive:true,force:true})}
+    }
+   }
    $('vReset').click()
-   assert.equal($('vValue').textContent,'0')
+   d.dispatchEvent(new w.KeyboardEvent('keydown',{key:'ArrowDown'}))
+   assert.match($('vReportCmd').textContent,/trap/)
+   $('vPrev').click()
+   assert.ok($('vPrev').disabled)
   }
   $('docNext').click()
  }

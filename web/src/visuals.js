@@ -1,3 +1,4 @@
+import {sources,reportSteps} from './report.js'
 import {rotationInputs,rotate} from './rotation.js'
 import {archives,archiveSteps} from './archive.js'
 import {configs,configSteps} from './config.js'
@@ -238,10 +239,23 @@ export function setupVisuals({icon,esc,formatCode,progress}){
        <div><small>archive/ после запуска</small><pre class="v-file" id="vRotationArchive"></pre></div>
      </div>
      <div id="vStatus" aria-live="polite"></div></div>`)
-   case 'pipeline':return pane('Статус конвейера',`<div class="v-body">
-     <div class="v-pair">Файл input${choice('sample',[['a','Нет файла'],['b','Есть файл']])}</div>
-     <div class="v-pair">pipefail${choice('rule',[['off','выкл'],['on','вкл']])}</div>
-     <div class="v-strip"><div>cat | sort<b id="vMatch"></b></div>${icon(ArrowRight,19)}<div>Код выхода<b id="vValue"></b></div></div>
+   case 'pipeline':return pane('Обновление report',`<div class="v-body">
+     ${choice('source',sources.map(([name,content],i)=>[i,name+(content===null?' · нет':content===''?' · пуст':'')]))}
+     <div class="v-pair"><code>pipefail</code>${choice('rule',[['off','Выкл'],['on','Вкл']])}</div>
+     <div class="v-pair"><strong id="vReportStep"></strong>
+       <div class="v-bar">
+        <button id="vPrev" aria-label="Предыдущий шаг" title="Предыдущий шаг (↑)">${icon(ChevronLeft,18)}</button>
+        <button id="vNext" aria-label="Следующий шаг" title="Следующий шаг (↓)">${icon(ChevronRight,18)}</button>
+       </div>
+     </div>
+     <div class="v-example" aria-live="polite">
+       <pre id="vReportCmd"></pre>
+       <div class="v-log-columns">
+        <div><small>report.K7a2Qp</small><pre class="v-file" id="vTmp"></pre></div>
+        <div><small>report</small><pre class="v-file" id="vReport"></pre></div>
+       </div>
+       <strong id="vReportStatus"></strong>
+     </div>
      <div id="vStatus" aria-live="polite"></div></div>`)
    case 'progress':{
     const done=progress()
@@ -622,18 +636,35 @@ exit "$status"`
    paint(0,'--dry-run','on')
   }
   if(v.type==='pipeline'){
-   let sample,rule
-   function paint(){
-    mark('sample',sample);mark('rule',rule)
-    const error=sample==='a'
-    set('vMatch',error?'1 | 0':'0 | 0')
-    set('vValue',error&&rule==='on'?'1':'0')
-    set('vStatus',!error?'Обе команды завершились успешно.':rule==='on'?'Код cat сообщает о сбое всего конвейера.':'Код sort скрывает ошибку чтения.')
+   let sample,rule,index,steps
+   const contents=value=>value===null?'(нет файла)':value||'(пусто)'
+   function showStep(pos){
+    index=Math.max(0,Math.min(pos,steps.length-1))
+    const {title,command,tmp,report,note,status}=steps[index]
+    set('vReportStep',`${index+1} / ${steps.length} · ${title}`)
+    set('vReportCmd',command)
+    set('vTmp',contents(tmp))
+    set('vReport',contents(report))
+    set('vReportStatus',status)
+    set('vStatus',note)
+    $('vPrev').disabled=index===0
+    $('vNext').disabled=index===steps.length-1
    }
-   for(const el of items('sample'))el.onclick=()=>{sample=el.dataset.sample;paint()}
-   for(const el of items('rule'))el.onclick=()=>{rule=el.dataset.rule;paint()}
-   $('vReset').onclick=()=>{sample='a';rule='off';paint()}
-   $('vReset').click()
+   function choose(input,option,pos){
+    sample=input
+    rule=option
+    mark('source',sample)
+    mark('rule',rule)
+    steps=reportSteps(sample,rule==='on')
+    showStep(pos)
+   }
+   move=delta=>{showStep(index+delta);return true}
+   $('vNext').onclick=()=>move(1)
+   $('vPrev').onclick=()=>move(-1)
+   for(const el of items('source'))el.onclick=()=>choose(+el.dataset.source,rule,index)
+   for(const el of items('rule'))el.onclick=()=>choose(sample,el.dataset.rule,index)
+   $('vReset').onclick=()=>choose(2,'on',0)
+   choose(2,'on',0)
   }
   if(v.type==='progress')for(const el of items('lesson'))el.onclick=()=>openLesson(+el.dataset.lesson)
  }

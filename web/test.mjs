@@ -194,6 +194,19 @@ try {
    assert.equal($('vRotationCode').textContent,'Код 1')
    $('docClose').click()
   }
+  if(i===13){
+   $('docReport').click()
+   $('vNext').click()
+   $('vNext').click()
+   assert.equal($('vReportStatus').textContent,'cat 1 · sort 0 · итог 1')
+   $('vNext').click()
+   assert.equal($('vReport').textContent,'old')
+   d.querySelector('[data-rule="off"]').click()
+   assert.equal($('vReport').textContent,'(пусто)')
+   d.querySelector('[data-source="0"]').click()
+   assert.equal($('vReport').textContent,'a\nz')
+   $('docClose').click()
+  }
   if(i===14)assert.ok(sample.includes('$2 = v2')&&sample.includes('releases/v3/health'))
   for(const name of Array.from($('fileTabs').children).map(b=>b.title)){
    Array.from($('fileTabs').children).find(b=>b.title===name).click()
@@ -244,6 +257,12 @@ try {
   }
   if(i===12){
    for(const value of ['logs/*.log','shopt -s nullglob','shopt -u nullglob','${file#*/}','${file##*/}','--dry-run','--apply','mv "$file" archive/','web old.log']){
+    assert.ok($('reading').textContent.includes(value),value)
+   }
+  }
+  if(i===13){
+   for(const value of ['cat "$1"','sort -u','set -o pipefail','$(...)','tmp=$(mktemp ./report.XXXXXX) || exit 1',
+    'trap \'rm -f "$tmp"\' EXIT','false || exit 1','mv "$tmp" report','Очистка']){
     assert.ok($('reading').textContent.includes(value),value)
    }
   }
