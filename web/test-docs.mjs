@@ -312,7 +312,11 @@ done < hosts.txt`
      assert.equal($('vMoveBefore').textContent,snapshot(cwd))
      const run=spawnSync('mv',args,{cwd,encoding:'utf8',timeout:3000,
       input:ask?answer+'\n':'',env:{PATH:process.env.PATH,LC_ALL:'C'}})
-     assert.equal(run.status,0,run.stderr)
+     // A declined overwrite can return 0 or 1 depending on the mv implementation.
+     if(answer==='n'){
+      assert.ok([0,1].includes(run.status),run.stderr)
+      assert.equal(snapshot(cwd),$('vMoveBefore').textContent)
+     }else assert.equal(run.status,0,run.stderr)
      assert.equal(Boolean(run.stderr),ask)
      assert.equal($('vMoveAfter').textContent,snapshot(cwd))
     }finally{rmSync(cwd,{recursive:true,force:true})}
