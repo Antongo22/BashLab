@@ -155,6 +155,13 @@ try {
    $('docClose').click()
   }
   if(i===10){
+   $('docMove').click()
+   d.querySelector('[data-move="replace"]').click()
+   d.querySelector('[data-confirm="n"]').click()
+   assert.equal($('vMoveAfter').textContent,$('vMoveBefore').textContent)
+   d.querySelector('[data-confirm="y"]').click()
+   assert.equal($('vMoveAfter').textContent,'app.conf\nPORT=9000')
+   $('docClose').click()
    $('docConfig').click()
    d.querySelector('[data-config="1"]').click()
    $('vNext').click()
@@ -214,7 +221,7 @@ try {
    }
   }
   if(i===10){
-   for(const value of ['[[ $line == PORT=* ]]','DB_PORT=80','found=1','(( found == 0 ))','>> app.new','mv app.new app.conf']){
+   for(const value of ['[[ $line == PORT=* ]]','DB_PORT=80','found=1','(( found == 0 ))','>> app.new','mv app.new app.conf','mv app.new ready/','mv app.new ready/app.conf','mv -i app.new app.conf']){
     assert.ok($('reading').textContent.includes(value),value)
    }
   }

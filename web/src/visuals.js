@@ -180,6 +180,19 @@ export function setupVisuals({icon,esc,formatCode,progress}){
       <div><small>ls -l</small><strong id="vFlags"></strong></div>
      </div>
      <div id="vStatus" aria-live="polite"></div></div>`)
+   case 'move':return pane('mv · путь и содержимое',`<div class="v-body">
+     ${choice('move',[['name','Новое имя'],['folder','В папку'],['both','Имя и папка'],['replace','Замена']])}
+     <div id="vMoveOptions" hidden>
+      ${choice('confirm',[['plain','Без запроса'],['n','-i · нет (n)'],['y','-i · да (y)']])}
+     </div>
+     <div class="v-example" aria-live="polite">
+       <pre id="vMoveCommand"></pre>
+       <div class="v-log-columns">
+        <div><small>До команды</small><pre class="v-file" id="vMoveBefore"></pre></div>
+        <div><small>После команды</small><pre class="v-file" id="vMoveAfter"></pre></div>
+       </div>
+     </div>
+     <div id="vStatus" aria-live="polite"></div></div>`)
    case 'config':return pane('Обновление app.conf',`<div class="v-body">
      ${choice('config',configs.map(([title],i)=>[i,title]))}
      <div class="v-pair"><code id="vPort"></code>${choice('run',[[1,'Запуск 1'],[2,'Запуск 2']])}</div>
@@ -486,6 +499,31 @@ exit "$status"`
    for(const el of items('preset'))el.onclick=()=>choose(el.dataset.preset)
    $('vReset').onclick=()=>choose('644')
    choose('644')
+  }
+  if(v.type==='move'){
+   const examples={
+    name:['app.conf','app.conf','Файл остался в той же папке. Имя app.new сменилось на app.conf.'],
+    folder:['ready/','ready/app.new','Папка ready уже существует. Внутри неё появится файл с прежним именем app.new.'],
+    both:['ready/app.conf','ready/app.conf','Папка ready уже существует. Переносим файл в неё и сразу даём ему имя app.conf.'],
+    replace:['app.conf','app.conf','Оба файла доступны для записи. Обычный mv заменит старый app.conf без вопроса. В нём останется только новый порт.']
+   }
+   function paint(mode,answer='plain'){
+    const [target,path,note]=examples[mode]
+    const replace=mode==='replace'
+    const before='app.new\nPORT=9000'+(replace?'\n\napp.conf\nPORT=80':'')
+    mark('move',mode)
+    mark('confirm',answer)
+    $('vMoveOptions').hidden=!replace
+    set('vMoveCommand',(answer==='plain'?'mv':'mv -i')+' app.new '+target)
+    set('vMoveBefore',before)
+    set('vMoveAfter',answer==='n'?before:path+'\nPORT=9000')
+    set('vStatus',answer==='n'?'Ты отказался от замены. Оба файла и их содержимое сохранились.':
+     answer==='y'?'Замена подтверждена. Теперь в app.conf записан новый порт, а имени app.new больше нет.':note)
+   }
+   for(const el of items('move'))el.onclick=()=>paint(el.dataset.move)
+   for(const el of items('confirm'))el.onclick=()=>paint('replace',el.dataset.confirm)
+   $('vReset').onclick=()=>paint('name')
+   paint('name')
   }
   if(v.type==='config'){
    let sample,run,steps,index

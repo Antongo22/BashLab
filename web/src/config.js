@@ -28,6 +28,6 @@ export function configSteps(input,port){
  if(!found)lines.push('PORT='+port)
  add('После цикла',found?'(( found == 0 )) → нет':`printf "PORT=%s\\n" "${port}" >> app.new`,
   found?'Запись уже есть. Добавлять вторую не нужно.':'В исходнике ключ не встретился. Дописываем его в конец через >>. Значение found остаётся 0.')
- add('Замена','mv app.new app.conf','Готовая версия получила имя app.conf. Отдельного файла app.new больше нет.',lines.join('\n'),null)
+ add('Замена','mv app.new app.conf','Файл app.new получил имя app.conf и заменил старую версию целиком. Отдельного файла app.new больше нет.',lines.join('\n'),null)
  return steps
 }

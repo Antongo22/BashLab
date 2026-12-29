@@ -287,6 +287,40 @@ done < hosts.txt`
     assert.equal($('vMode').textContent,'644')
    }finally{rmSync(cwd,{recursive:true,force:true})}
   }
+  if(page.visual.type==='move'){
+   const files=['app.new','app.conf','ready/app.new','ready/app.conf']
+   const snapshot=cwd=>files.flatMap(path=>{
+    try{return [path+'\n'+read(join(cwd,path)).trimEnd()]}
+    catch(e){if(e.code==='ENOENT')return [];throw e}
+   }).join('\n\n')
+   const cases=[
+    ['name','app.conf'],['folder','ready/'],['both','ready/app.conf'],
+    ['replace','app.conf','plain'],['replace','app.conf','n'],['replace','app.conf','y']
+   ]
+   for(const [mode,target,answer] of cases){
+    const cwd=mkdtempSync(join(tmpdir(),'bashlab-mv-'))
+    try{
+     mkdirSync(join(cwd,'ready'))
+     writeFileSync(join(cwd,'app.new'),'PORT=9000\n')
+     if(mode==='replace')writeFileSync(join(cwd,'app.conf'),'PORT=80\n')
+     d.querySelector(`[data-move="${mode}"]`).click()
+     assert.equal($('vMoveOptions').hidden,mode!=='replace')
+     if(answer)d.querySelector(`[data-confirm="${answer}"]`).click()
+     const ask=answer==='n'||answer==='y'
+     const args=[...(ask?['-i']:[]),'app.new',target]
+     assert.equal($('vMoveCommand').textContent,['mv',...args].join(' '))
+     assert.equal($('vMoveBefore').textContent,snapshot(cwd))
+     const run=spawnSync('mv',args,{cwd,encoding:'utf8',timeout:3000,
+      input:ask?answer+'\n':'',env:{PATH:process.env.PATH,LC_ALL:'C'}})
+     assert.equal(run.status,0,run.stderr)
+     assert.equal(Boolean(run.stderr),ask)
+     assert.equal($('vMoveAfter').textContent,snapshot(cwd))
+    }finally{rmSync(cwd,{recursive:true,force:true})}
+   }
+   $('vReset').click()
+   assert.ok($('vMoveOptions').hidden)
+   assert.equal($('vMoveCommand').textContent,'mv app.new app.conf')
+  }
   if(page.visual.type==='config'){
    const cwd=mkdtempSync(join(tmpdir(),'bashlab-config-'))
    const script=read('../solutions/11/task.sh')
