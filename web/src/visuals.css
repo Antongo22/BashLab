@@ -159,3 +159,26 @@
 #vTmp,#vReport{min-height:3.8em}
 #vReleaseOutput{font:500 1em var(--mono);color:#a7f3d0}
 #vHealth{margin:.5em 0 .85em}
+
+/* Leave the class question visible on a 16:9 projector. */
+.paced.presenting .d-slide #docNotes{margin:2dvh 0 0;padding:1.2dvh 1.2cqw}
+@media(min-width:950px){
+ .paced.presenting .d-slide{padding-block:1.2dvh}
+ .paced.presenting .d-quiz{padding-block:1.2dvh}
+ .paced.presenting .d-slide:has(#docNotes) #slideTitle{font-size:min(3.2cqw,5.1dvh);margin:.4em 0}
+ .paced.presenting .d-slide:has(#docNotes) .d-copy>p{font-size:clamp(16px,min(1.63cqw,2.55dvh),30px);line-height:1.4}
+ .paced.presenting .v-body{padding:.75em 1em;gap:1.1dvh}
+ .paced.presenting .v-example{padding:.7em 1em}
+ .paced.presenting .v-example pre.v-file{margin-bottom:.55em;padding-block:.3em}
+ .paced.presenting .v-example pre.v-file:last-child{margin-bottom:0}
+ .paced.presenting .v-stage.v-example pre{line-height:1.3}
+ .paced.presenting .v-pane:has(#vHosts) .v-caption{padding-block:.3em}
+ .paced.presenting .v-pane:has(#vHosts) .v-body{padding-block:.45em;gap:.8dvh}
+ .paced.presenting .v-pane:has(#vHosts) pre.v-file{margin-block:.15em;padding-block:.2em}
+
+ .paced.presenting .d-code pre{padding-block:1.1dvh}
+ .paced.presenting .d-out{padding-top:1dvh}
+ .paced.presenting #docPage:has(#vProbe) #docNotes{padding-block:1dvh;margin-bottom:0}
+ .paced.presenting #docPage:has(#vProbe) #docNotes>div{display:none}
+ .paced.presenting #docPage:has(#vProbe) #docNotes p{margin:0}
+}

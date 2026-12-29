@@ -1,3 +1,4 @@
+import {sections,buildLecture} from './lecture.js'
 import {syntax,exampleCommand,firstSteps} from './syntax.js'
 import {examples as fileExamples,flags} from './permissions.js'
 import {basics} from './basics.js'
@@ -405,17 +406,6 @@ add(2,'Сдача','Один скриншот для сдачи',
  {type:'progress'},'Эта схема показывает локальный прогресс. Для сдачи нужен экран итогов. Прикрепи снимок к заданию у преподавателя.',
  'Нужно ли публиковать свои решения?', 'Нет. Файлы и отметки остаются на твоём компьютере.')
 
-export const sections=[
- {title:'Команда и оболочка',minutes:12,slides:'start/1 start/2 start/3 config/1 config/2 config/3'},
- {title:'Параметры и условия',minutes:18,slides:'01/3 01/4 02/3 02/2 03/3 04/3 04/6 04/7 04/2'},
- {title:'Ввод и циклы',minutes:20,slides:'05/3 05/6 05/7 05/2 06/3 06/6 06/2 07/3 07/4 07/2'},
- {title:'Журналы и настройки',minutes:18,slides:'08/3 08/6 08/2 09/3 09/2 10/3 10/2 11/3 11/2'},
- {title:'Копии и сбои',minutes:14,slides:'12/3 12/2 13/3 13/2 14/3 14/4 14/2'},
- {title:'Выпуск и сдача',minutes:8,slides:'15/3 15/4 15/2 home/2'}
-]
+export {sections}
 export const address=page=>page.id+'/'+page.key
-export const lessonPlan=sections.flatMap((section,block)=>section.slides.split(' ').map(ref=>{
- const page=full.find(page=>address(page)===ref)
- if(!page)throw Error('Missing slide '+ref)
- return {...page,block}
-}))
+export const lessonPlan=buildLecture(full,address)

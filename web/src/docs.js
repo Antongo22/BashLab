@@ -146,7 +146,7 @@ export function setupDocs({icon,esc,openLesson,current,progress,results}){
   const group=full.filter(p=>p.id===item.id)
   $('docTopic').innerHTML=paced()?`<span>Блок ${item.block+1} / ${sections.length}</span> ${esc(sections[item.block].title)}`:
    `<span>Тема ${num(item.chapter+1)}</span> ${esc(chapter().title)}`
-  $('docSteps').innerHTML=paced()?`<span class="d-time">${icon(Clock3,16)} ${sections[item.block].minutes} мин на блок</span>
+  $('docSteps').innerHTML=paced()?`<span class="d-time">${icon(Clock3,16)} План · ${item.start}–${item.end} мин</span>
    <button id="docDeep">Вся тема ${icon(ArrowRight,15)}</button>`:
    group.map(page=>`<button data-step="${page.key}" aria-current="${page===item?'step':'false'}">${page.tab}</button>`).join('')
   $('docClass').innerHTML=paced()?icon(BookOpenText,17)+'<span>Все темы</span>':
@@ -188,6 +188,13 @@ export function setupDocs({icon,esc,openLesson,current,progress,results}){
     <p id="docAnswer" hidden>${esc(item.answer)}</p>
    </div>`
   visuals.attach(item.visual,lesson=>exit(true,lesson))
+  if(paced()&&show){
+   // Put notes in the shorter column on slides with step controls.
+   const slide=$('docPage').querySelector('.d-slide')
+   if(slide.querySelector('.v-walk'))slide.querySelector('.d-visual').append($('docNotes'))
+   else if(slide.querySelector('.v-pane')&&!slide.querySelector('.v-stage,.v-grid'))
+    slide.querySelector('.d-copy').append($('docNotes'))
+  }
   if(item.visual.type==='syntax'){
    function switchView(code){
     $('syntaxTable').hidden=code

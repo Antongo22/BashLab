@@ -1,3 +1,4 @@
+import {lessonPlan} from './src/deck.js'
 import {syntax} from './src/syntax.js'
 import assert from 'node:assert/strict'
 import {spawnSync} from 'node:child_process'
@@ -51,3 +52,24 @@ for(const [i,{title,code,args=[],out}] of syntax.entries()){
 }
 console.log(syntax.length+' syntax examples verified against the lessons and Bash')
 console.log(fragments+' Bash blocks parsed without executing student scripts')
+
+// Follow the in-class exercises in a disposable directory.
+const classroom=mkdtempSync(join(tmpdir(),'bashlab-class-'))
+try{
+ const run=(source,args=[])=>{
+  writeFileSync(join(classroom,'task.sh'),source+'\n')
+  const result=spawnSync('bash',['task.sh',...args],{cwd:classroom,env:{PATH:process.env.PATH},encoding:'utf8',timeout:3000})
+  assert.equal(result.status,0,result.stderr)
+  assert.equal(result.stderr,'')
+  return result.stdout
+ }
+ for(const {visual} of lessonPlan.slice(0,2))assert.equal(run(visual.commands),visual.result+'\n')
+ const names=lessonPlan[4].visual.text
+ assert.equal(run(names,['night shift']),'group=night shift\n')
+ assert.equal(run(names,['night','shift']),'group=night\n')
+ const last=lessonPlan.at(-1).answer.match(/printf .*? >> history\.log/)[0]
+ writeFileSync(join(classroom,'history.log'),'first\n')
+ assert.equal(run(last,['team one']),'')
+ assert.equal(readFileSync(join(classroom,'history.log'),'utf8'),'first\nteam one\n')
+}finally{rmSync(classroom,{recursive:true,force:true})}
+console.log('Class exercises checked with Bash')

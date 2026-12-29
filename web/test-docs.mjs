@@ -573,13 +573,34 @@ done < hosts.txt`
   $('docNext').click()
  }
  $('docClass').click()
- for(const page of lessonPlan){
+ let minute=0
+ for(const [i,page] of lessonPlan.entries()){
+  assert.equal(page.start,minute)
+  assert.ok(page.end>page.start)
+  minute=page.end
+  assert.ok(page.question && page.notes && page.answer)
+  assert.equal(w.location.hash,'#class/'+(i+1))
   assert.equal($('slideTitle').textContent,page.title)
+  assert.equal(d.querySelector('.d-time').textContent.trim(),`План · ${page.start}–${page.end} мин`)
+  assert.equal($('docNotes').querySelector('p').textContent,page.notes)
+  assert.equal($('docAnswer').hidden,true)
+  $('docReveal').click()
+  assert.equal($('docAnswer').textContent,page.answer)
+  assert.equal($('docAnswer').hidden,false)
+  if(page.visual.type==='walk'){
+   for(const [line,,comment] of page.visual.steps){
+    d.querySelector(`[data-line="${line}"]`).click()
+    assert.equal($('vExplain').textContent,comment)
+   }
+  }
   $('docDeep').click()
+  assert.equal(w.location.hash,'#show/'+address(page))
+  assert.equal($('slideTitle').textContent,full.find(p=>address(p)===address(page)).title)
   $('docClass').click()
   assert.equal($('slideTitle').textContent,page.title)
   $('docNext').click()
  }
+ assert.equal(minute,90)
  $('docTerms').click()
  assert.equal(d.querySelectorAll('#termList dt').length,terms.length)
  assert.ok($('termList').textContent.includes('=~'))
