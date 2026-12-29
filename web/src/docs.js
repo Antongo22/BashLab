@@ -105,6 +105,16 @@ export function setupDocs({icon,esc,openLesson,current,progress,results}){
  function visual(v){
   const widget=visuals.html(v)
   if(widget)return widget
+  if(v.type==='syntax')return `<div class="v-choices syntax-tabs">
+    <button aria-pressed="true" aria-controls="syntaxTable" id="syntaxExplain">Разбор</button>
+    <button aria-pressed="false" aria-controls="syntaxCode" id="syntaxExample">Код и вывод</button>
+   </div>
+   <div id="syntaxTable">${visual({type:'table',rows:v.rows})}</div>
+   <div class="d-code" id="syntaxCode" hidden>
+    <div class="d-caption">${icon(FileText,17)}example.sh ${compact('docCopy',Copy,'Скопировать код примера')}</div>
+    <pre>${formatCode(v.text)}</pre>
+    <div class="d-out">${icon(SquareTerminal,16)} ${esc(v.run)}</div><pre>${esc(v.out)}</pre>
+   </div>`
   if(v.type==='flow')return `<ol class="d-flow">${v.steps.map(([symbol,name,detail])=>
    `<li><div>${icon(symbols[symbol],26)}</div><span><b>${esc(name)}</b><small>${esc(detail)}</small></span></li>`).join('')}</ol>`
   if(v.type==='table')return `<div class="d-table"><table>${v.rows.map((row,i)=>{
@@ -178,6 +188,16 @@ export function setupDocs({icon,esc,openLesson,current,progress,results}){
     <p id="docAnswer" hidden>${esc(item.answer)}</p>
    </div>`
   visuals.attach(item.visual,lesson=>exit(true,lesson))
+  if(item.visual.type==='syntax'){
+   function switchView(code){
+    $('syntaxTable').hidden=code
+    $('syntaxCode').hidden=!code
+    $('syntaxExplain').setAttribute('aria-pressed',!code)
+    $('syntaxExample').setAttribute('aria-pressed',code)
+   }
+   $('syntaxExplain').onclick=()=>switchView(false)
+   $('syntaxExample').onclick=()=>switchView(true)
+  }
   $('docReveal').title='Показать или скрыть ответ (A)'
   $('docReveal').onclick=toggleAnswer
   if($('docCopy'))$('docCopy').onclick=async e=>{
@@ -279,7 +299,7 @@ export function setupDocs({icon,esc,openLesson,current,progress,results}){
    display(lessonPlan,lessonPlan[i]?i:0,plan[1]==='class')
    return true
   }
-  const match=/^#(docs|show)(?:\/([a-z]+|\d{1,2})(?:\/(\d))?)?$/.exec(location.hash)
+  const match=/^#(docs|show)(?:\/([a-z]+|\d{1,2})(?:\/(\d+))?)?$/.exec(location.hash)
   if(!match){hide();return false}
   const id=match[2]
   if(!id)display(full,0,match[1]==='show')

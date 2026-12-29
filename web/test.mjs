@@ -1,3 +1,4 @@
+import {syntax} from './src/syntax.js'
 // Offline component test. Uses local files with an in-memory data source only.
 import {JSDOM} from 'jsdom'
 import assert from 'node:assert/strict'
@@ -224,7 +225,14 @@ try {
    Array.from($('fileTabs').children).find(b=>b.title===name).click()
    assert.equal($('fileTabs').querySelector('.active').title,name)
   }
+  $('docSyntax').click()
+  assert.equal($('slideTitle').textContent,syntax[i].title)
+  assert.equal(w.location.hash,'#docs/'+String(i+1).padStart(2,'0')+'/10')
+  $('docClose').click()
   $('docBasics').click()
+  assert.ok($('reading').textContent.includes(syntax[i].title))
+  assert.ok($('reading').textContent.includes(syntax[i].out))
+
   assert.match($('reading').querySelector('h3').textContent,/С нуля/)
   assert.match($('reading').textContent,/Проверь себя/)
   if(i===4){

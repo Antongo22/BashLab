@@ -35,8 +35,8 @@ body.docs-open{overflow:hidden}
 .d-top{min-height:72px}
 #docTopic{gap:12px;font-size:clamp(13px,1.3vw,19px);font-weight:650;letter-spacing:-.025em}
 #docTopic span{color:var(--blue);font-weight:600;white-space:nowrap;font-size:13px;border-right:1px solid var(--border);padding-right:12px}
-#docSteps{gap:3px}
-#docSteps button{padding:8px 12px;font-size:13px;color:var(--ink)}
+#docSteps{gap:3px;flex-wrap:wrap;justify-content:flex-end;min-width:0}
+#docSteps button{padding:8px 10px;white-space:nowrap;font-size:13px;color:var(--ink)}
 #docSteps [aria-current=step]{background:var(--paper);color:var(--blue);box-shadow:0 1px 5px #13275712;font-weight:650}
 #docScroll{overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;display:flex;flex-direction:column;padding:0 var(--gutter) 20px;gap:20px}
 #docPage{flex:1 0 auto;display:flex;flex-direction:column;background:var(--paper);border-radius:18px;border:1px solid var(--border);box-shadow:0 4px 16px #13203605;outline:0;container-type:inline-size}
@@ -157,3 +157,8 @@ body.docs-open{overflow:hidden}
  #docs .d-head{gap:4px;padding-inline:9px}
  .d-actions{gap:3px}
 }
+.syntax-tabs{margin-bottom:1em}
+#syntaxTable td:first-child{font-family:var(--mono);font-size:.92em;overflow-wrap:anywhere}
+#syntaxCode .d-out{font-family:var(--mono);overflow-wrap:anywhere}
+#syntaxCode .d-out svg{vertical-align:middle}
+@media(max-width:720px){#docSteps{justify-content:flex-start}}

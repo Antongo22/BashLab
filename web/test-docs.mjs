@@ -1,3 +1,4 @@
+import {syntax} from './src/syntax.js'
 import {spawnSync} from 'node:child_process'
 import {terms} from './src/terms.js'
 import {JSDOM} from 'jsdom'
@@ -12,6 +13,7 @@ const read=f=>readFileSync(f,'utf8')
 const dom=new JSDOM(read('index.html'),{runScripts:'outside-only',pretendToBeVisual:true,url:'https://unit.invalid/'})
 const w=dom.window,d=w.document,$=id=>d.getElementById(id)
 w.HTMLDialogElement.prototype.showModal ??= function(){this.open=true}
+w.HTMLDialogElement.prototype.close ??= function(){this.open=false}
 w.Range.prototype.getClientRects=()=>[]
 w.Range.prototype.getBoundingClientRect=()=>new w.DOMRect()
 w.fetch=async path=>({ok:true,json:async()=>path==='/api/state'?{passed:[]}:
@@ -35,6 +37,7 @@ try {
  assert.equal(lessonPlan[43].visual.type,'release')
  assert.equal(new Set(full.map(address)).size,full.length)
  assert.equal(lessonPlan.filter(page=>page.tab==='С нуля').length,15)
+ assert.equal(full.filter(page=>page.visual.type==='syntax').length,15)
  assert.equal(new Set(lessonPlan.map(address)).size,45)
  assert.equal(sections.reduce((sum,s)=>sum+s.minutes,0),90)
  $('openDocs').click()
@@ -462,6 +465,18 @@ done < hosts.txt`
    $('vReset').click()
    assert.equal($('vRotationOut').textContent,'api.log\nweb old.log')
   }
+  if(page.visual.type==='syntax'){
+   const example=syntax[page.lesson-1]
+   assert.equal(page.title,example.title)
+   assert.equal(d.querySelectorAll('#syntaxTable tr').length,example.rows.length+1)
+   assert.ok($('syntaxCode').hidden)
+   $('syntaxExample').click()
+   assert.ok(!$('syntaxCode').hidden&&$('syntaxTable').hidden)
+   assert.equal($('syntaxCode').querySelector('pre').textContent,example.code)
+   assert.equal($('syntaxCode').querySelector('pre:last-child').textContent,example.out)
+   $('syntaxExplain').click()
+   assert.equal($('syntaxExplain').getAttribute('aria-pressed'),'true')
+  }
   if(page.visual.type==='pipeline'){
    const solution=read('../solutions/14/task.sh')
    // Capture both command statuses and file contents before mv or exit runs.
@@ -568,5 +583,12 @@ done < hosts.txt`
  $('docTerms').click()
  assert.equal(d.querySelectorAll('#termList dt').length,terms.length)
  assert.ok($('termList').textContent.includes('=~'))
+ $('termClose').click()
+ assert.equal($('docDictionary').open,false)
+ for(const ref of ['01/10','04/11','15/10']){
+  w.history.replaceState(null,'','#docs/'+ref)
+  w.dispatchEvent(new w.PopStateEvent('popstate'))
+  assert.equal($('slideTitle').textContent,full.find(p=>address(p)===ref).title)
+ }
  console.log(full.length+' slides, 45-slide class, navigation, examples and glossary OK')
 } finally {w.close()}

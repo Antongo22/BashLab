@@ -1,3 +1,4 @@
+import {syntax,syntaxTheory,firstSteps,firstStepsTheory} from './src/syntax.js'
 import {releaseTheory} from './src/release-theory.js'
 import {reportTheory} from './src/report-theory.js'
 import {rotationTheory} from './src/rotation-theory.js'
@@ -70,6 +71,8 @@ course.forEach(([label,mins,summary,steps,,tip],i)=>{
   outputs(samples[id]),'### Что ещё проверит стенд',edge,
   '## Теория','### С нуля · '+intro,concept,block(code),'Вывод примера',fence('text',stdout),why,
   '**Проверь себя.** '+ask,'**Ответ.** '+answerIntro,
+  ...(firstSteps[i+1]?[firstStepsTheory(firstSteps[i+1],inline)]:[]),
+  syntaxTheory(syntax[i],block,fence,inline),
   ...(id==='04'?[comparisons]:[]),
   ...(id==='05'?[streams]:[]),
   ...(id==='06'?[argumentTheory]:[]),

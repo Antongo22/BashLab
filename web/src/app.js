@@ -172,6 +172,7 @@ function renderReading(){
   html('reading',`<p class="summary">${md.renderInline(summary)}</p>
     <div class="lesson-links">
      <button id="docBasics" class="secondary">С нуля</button>
+     <button id="docSyntax" class="secondary">Разбор синтаксиса</button>
      <button id="docExample" class="secondary">${icon(BookOpenText,16)}Пример по шагам</button>
      <button id="docMistake">${icon(Lightbulb,16)}Частая ошибка</button>
      ${n===11?'<button id="docMove" class="secondary">Как работает mv</button><button id="docConfig" class="secondary">Разбор app.conf по шагам</button>':''}
@@ -197,6 +198,7 @@ function renderReading(){
     <div class="sample-output">${md.render(outputs)}</div>
     <div class="tip">${icon(Info,18)}<div>${md.renderInline(tip)}</div></div>`)
   click('docBasics',()=>$('tabs').children[1].click())
+  click('docSyntax',()=>docs.example(n,10))
   if(n===11){
    click('docMove',()=>docs.example(11,9))
    click('docConfig',()=>docs.example(11,2))
