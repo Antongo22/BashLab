@@ -1,3 +1,5 @@
+import {prepare} from './src/preparation.js'
+import {guideMarkdown} from './src/guide.js'
 import {syntax,syntaxTheory,firstSteps,firstStepsTheory} from './src/syntax.js'
 import {releaseTheory} from './src/release-theory.js'
 import {reportTheory} from './src/report-theory.js'
@@ -92,5 +94,5 @@ course.forEach(([label,mins,summary,steps,,tip],i)=>{
   '## Подсказка',tip,
   i===14?'После проверки открой «Итоги курса».':'[Следующий урок]('+String(i+2).padStart(2,'0')+'.md)'
  ].join('\n\n')+'\n'
- writeFileSync('../lessons/'+id+'.md',text)
+ writeFileSync('../lessons/'+id+'.md',text.replace('\n## ',()=>'\n'+guideMarkdown(prepare(i+1))+'\n\n## '))
 })
