@@ -2,6 +2,8 @@
 import argparse
 import errno
 import fcntl
+from cases import cases
+from lab import customize
 from progress import passed, stamp, IDS
 import hashlib
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -28,7 +30,7 @@ LESSONS = {f.stem: f for f in Path("lessons").glob("[0-9][0-9].md")}
 FILES = {n: sorted(str(p.relative_to(Path("starters")/n))
                    for p in (Path("starters")/n).rglob("*")
                    if p.suffix == ".sh" and p.is_file()) for n in LESSONS}
-ACTIONS = {"run", "plan", "demo", "check"}
+ACTIONS = {"example", "run", "plan", "demo", "check"}
 
 
 class Invalid(Exception):
@@ -79,6 +81,21 @@ def outputs(n):
     return {}
 
 
+def inputs(n, params):
+    # Use the same shlex parsing and the same public case as ./lab run.
+    require(isinstance(params, dict))
+    case = cases(n)[0]
+    pairs = []
+    for key, value in params.items():
+        require(key in ("args", "stdin", "APP_ENV", "PORT") and isinstance(value, str) and len(value) <= 500)
+        pairs.append(f"{key}={value}")
+    try:
+        customize(case, pairs)
+    except ValueError as exc:
+        raise Invalid("Проверь кавычки и обратные косые черты в args.") from exc
+    return {**case.inputs(), "command": case.command()}
+
+
 class Run:
     def __init__(self, action, n, params):
         self.id=secrets.token_hex(12)
@@ -87,7 +104,10 @@ class Run:
         self.output=""
         self.code=None
         self.started=time.monotonic()
+        self.result=None
         args=["./lab",action,n]
+        if action=="run":
+            args.append("--web-result")
         if params:
             require(action in ("run","demo") and isinstance(params,dict) and len(params)<=16)
             for key, value in params.items():
@@ -103,8 +123,17 @@ class Run:
         timer.daemon=True
         timer.start()
         try:
-            for line in self.proc.stdout:
-                self.output=(self.output+line)[-150000:]
+            if self.action=="run":
+                raw=self.proc.stdout.read()
+                if self.proc.wait()==0:
+                    response=json.loads(raw)
+                    self.output=response["output"][-150000:]
+                    self.result=response["result"]
+                else:
+                    self.output=raw[-150000:]
+            else:
+                for line in self.proc.stdout:
+                    self.output=(self.output+line)[-150000:]
         finally:
             self.proc.stdout.close()
             self.code=self.proc.wait()
@@ -121,7 +150,7 @@ class Run:
                 pass
 
     def snapshot(self):
-        return dict(id=self.id,lesson=self.n,action=self.action,output=self.output,code=self.code)
+        return dict(id=self.id,lesson=self.n,action=self.action,output=self.output,code=self.code,result=self.result if self.code==0 else None)
 
 
 def api(path, data):
@@ -141,11 +170,13 @@ def api(path, data):
         return {"text":Path("GUIDE.md").read_text()}
     require(n in LESSONS)
     has_solution=all((Path("solutions")/n/f).is_file() for f in FILES[n])
+    if path=="inputs":
+        return inputs(n,data.get("params",{}))
     if path=="lesson":
         files=read_files("work",n)
         return dict(text=LESSONS[n].read_text(),files=files,revision=revision(files),
                     original=read_files("starters",n),hasSolution=has_solution,
-                    outputs=outputs(n))
+                    outputs=outputs(n),inputs=inputs(n,{}))
     if path=="solution":
         require(has_solution, "В этой копии проекта нет решения для урока.")
         return read_files("solutions",n)

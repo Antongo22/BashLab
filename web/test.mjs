@@ -25,6 +25,7 @@ w.fetch=async (path,options)=>{
  switch(path){
  case '/api/state':result={hosts:{},passed,completed:passed.length===15?1780000000:null};break
  case '/api/lesson':result={text:read('../lessons/'+id+'.md'),files:files('starters',id),original:files('starters',id),hasSolution:true,revision:'a',outputs:{}};break
+ case '/api/inputs':result={args:['student api'],files:{},stdin:' test  ',env:{APP_ENV:'dev',PORT:'8080'}};break
  case '/api/solution':solutions.push(id);result=files('solutions',id);break
  case '/api/guide':result={text:read('../GUIDE.md')};break
  case '/api/start':
@@ -49,6 +50,7 @@ try {
  $('opt-params').click()
  $('vars').value='args="student api"\nstdin= test  \nAPP_ENV=dev\nPORT=8080'
  $('setVars').click()
+ await delay(15)
  assert.equal($('toast').textContent,'Параметры применены')
  assert.match(d.querySelector('.custom-input').textContent,/args="student api"/)
  assert.ok(d.querySelector('.sample-input').textContent.includes('bash task.sh portal'))

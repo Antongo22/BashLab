@@ -1,0 +1,163 @@
+[
+  {
+    "code": "printf \"Файл [%s]\\n\" \"$0\"\nprintf \"Аргументов [%s]\\n\" \"$#\"\nprintf \"Первый [%s], второй [%s]\\n\" \"$1\" \"$2\"",
+    "args": [
+      "team one",
+      "api"
+    ],
+    "out": "Файл [example.sh]\nАргументов [2]\nПервый [team one], второй [api]",
+    "log": "▶ bash example.sh 'team one' api\nФайл [example.sh]\nАргументов [2]\nПервый [team one], второй [api]\nexit · 0",
+    "files": {}
+  },
+  {
+    "code": "root=\"team one\"\nmkdir -p \"$root/run\" \"$root/logs\"\nprintf \"ready\\n\" > \"$root/run/status\"\ncat \"./team one/run/status\"",
+    "args": [],
+    "out": "ready",
+    "log": "▶ bash example.sh\nready\nexit · 0\ndir team one/\ndir team one/logs/\ndir team one/run/\n644 team one/run/status  'ready\\n'",
+    "files": {
+      "team one": {
+        "dir": true
+      },
+      "team one/logs": {
+        "dir": true
+      },
+      "team one/run": {
+        "dir": true
+      },
+      "team one/run/status": {
+        "mode": "644",
+        "text": "ready\n"
+      }
+    }
+  },
+  {
+    "code": "unset MODE\nprintf \"[%s] [%s]\\n\" \"${MODE-day}\" \"${MODE:-day}\"\nMODE=\"\"\nprintf \"[%s] [%s]\\n\" \"${MODE-day}\" \"${MODE:-day}\"\nprintf \"MODE=[%s]\\n\" \"$MODE\"",
+    "args": [],
+    "out": "[day] [day]\n[] [day]\nMODE=[]",
+    "log": "▶ bash example.sh\n[day] [day]\n[] [day]\nMODE=[]\nexit · 0",
+    "files": {}
+  },
+  {
+    "code": "port=42\n(( port <= 65535 ))\nprintf \"Код первой проверки = %s\\n\" \"$?\"\n(( port > 65535 ))\nprintf \"Код второй проверки = %s\\n\" \"$?\"",
+    "args": [],
+    "out": "Код первой проверки = 0\nКод второй проверки = 1",
+    "log": "▶ bash example.sh\nКод первой проверки = 0\nКод второй проверки = 1\nexit · 0",
+    "files": {}
+  },
+  {
+    "code": "printf \" Anna \\n\" > name.txt\nIFS= read -r first < name.txt\nIFS= read -r second <<< \" Anna \"\nprintf \"[%s]\\n[%s]\\n\" \"$first\" \"$second\"",
+    "args": [],
+    "out": "[ Anna ]\n[ Anna ]",
+    "log": "▶ bash example.sh\n[ Anna ]\n[ Anna ]\nexit · 0\n644 name.txt  ' Anna \\n'",
+    "files": {
+      "name.txt": {
+        "mode": "644",
+        "text": " Anna \n"
+      }
+    }
+  },
+  {
+    "code": "for x in api web; do\n    printf \"%s\\n\" \"$x\" > last.txt\n    printf \"%s\\n\" \"$x\"\ndone > names.txt\ncat last.txt\ncat names.txt",
+    "args": [],
+    "out": "web\napi\nweb",
+    "log": "▶ bash example.sh\nweb\napi\nweb\nexit · 0\n644 last.txt  'web\\n'\n644 names.txt  'api\\nweb\\n'",
+    "files": {
+      "last.txt": {
+        "mode": "644",
+        "text": "web\n"
+      },
+      "names.txt": {
+        "mode": "644",
+        "text": "api\nweb\n"
+      }
+    }
+  },
+  {
+    "code": "printf \"one\\n\\nstop\\ntwo\\n\" | while IFS= read -r line; do\n    [[ -z $line ]] && continue\n    [[ $line == stop ]] && break\n    printf \"[%s]\\n\" \"$line\"\ndone\nprintf \"Готово\\n\"",
+    "args": [],
+    "out": "[one]\nГотово",
+    "log": "▶ bash example.sh\n[one]\nГотово\nexit · 0",
+    "files": {}
+  },
+  {
+    "code": "printf 'Скрипт получил %s\\n' \"$1\"\nprintf '200 /home\\n503 /api\\n' |\n    awk '$1 >= 500 && $1 < 600 {print $1, $2}'",
+    "args": [
+      "access.log"
+    ],
+    "out": "Скрипт получил access.log\n503 /api",
+    "log": "▶ bash example.sh access.log\nСкрипт получил access.log\n503 /api\nexit · 0",
+    "files": {}
+  },
+  {
+    "code": "probe() {\n    case \"$1\" in\n        green) printf \"down\\n\"; return 1 ;;\n        *) return 0 ;;\n    esac\n}\nif ! probe green; then\n    printf \"Ошибка замечена\\n\"\nfi",
+    "args": [],
+    "out": "down\nОшибка замечена",
+    "log": "▶ bash example.sh\ndown\nОшибка замечена\nexit · 0",
+    "files": {}
+  },
+  {
+    "code": "mkdir app\nprintf \"demo\\n\" > app/info\nchmod 750 app\nchmod 644 app/info\nls -ld app | cut -c 1-10\nls -l app/info | cut -c 1-10",
+    "args": [],
+    "out": "drwxr-x---\n-rw-r--r--",
+    "log": "▶ bash example.sh\ndrwxr-x---\n-rw-r--r--\nexit · 0\ndir app/\n644 app/info  'demo\\n'",
+    "files": {
+      "app": {
+        "dir": true
+      },
+      "app/info": {
+        "mode": "644",
+        "text": "demo\n"
+      }
+    }
+  },
+  {
+    "code": "found=0\n(\n    found=1\n    printf \"Внутри %s\\n\" \"$found\"\n)\nprintf \"Снаружи %s\\n\" \"$found\"",
+    "args": [],
+    "out": "Внутри 1\nСнаружи 0",
+    "log": "▶ bash example.sh\nВнутри 1\nСнаружи 0\nexit · 0",
+    "files": {}
+  },
+  {
+    "code": "mkdir conf\nprintf \"a\\n\" > conf/app.env\nprintf \"b\\n\" > conf/.env\nprintf \"[%s]\\n\" conf/*\nprintf \"[%s]\\n\" \"conf/*\"\nprintf \"[%s]\\n\" conf",
+    "args": [],
+    "out": "[conf/app.env]\n[conf/*]\n[conf]",
+    "log": "▶ bash example.sh\n[conf/app.env]\n[conf/*]\n[conf]\nexit · 0\ndir conf/\n644 conf/.env  'b\\n'\n644 conf/app.env  'a\\n'",
+    "files": {
+      "conf": {
+        "dir": true
+      },
+      "conf/.env": {
+        "mode": "644",
+        "text": "b\n"
+      },
+      "conf/app.env": {
+        "mode": "644",
+        "text": "a\n"
+      }
+    }
+  },
+  {
+    "code": "mode=--dry-run\ncase \"$mode\" in\n    --dry-run) ;;\n    --apply) mkdir -p archive ;;\n    *) exit 2 ;;\nesac\nprintf \"Режим %s принят\\n\" \"$mode\"",
+    "args": [],
+    "out": "Режим --dry-run принят",
+    "log": "▶ bash example.sh\nРежим --dry-run принят\nexit · 0",
+    "files": {}
+  },
+  {
+    "code": "false\nstatus=$?\ntrue\nprintf \"Последний код %s, сохранённый %s\\n\" \"$?\" \"$status\"",
+    "args": [],
+    "out": "Последний код 0, сохранённый 1",
+    "log": "▶ bash example.sh\nПоследний код 0, сохранённый 1\nexit · 0",
+    "files": {}
+  },
+  {
+    "code": "usage() {\n    printf \"usage\\n\" >&2\n    exit 2\n}\n[[ $# == 2 && $2 =~ ^v[0-9]+$ ]] || usage\nprintf \"Подходит версия %s\\n\" \"$2\"",
+    "args": [
+      "deploy",
+      "v12"
+    ],
+    "out": "Подходит версия v12",
+    "log": "▶ bash example.sh deploy v12\nПодходит версия v12\nexit · 0",
+    "files": {}
+  }
+]

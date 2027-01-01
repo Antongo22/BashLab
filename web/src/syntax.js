@@ -197,14 +197,15 @@ function explainRows(rows,inline){
  return rows.map(([term,meaning])=>'- '+inline(term)+' — '+meaning.replace(/^[А-ЯЁ]/,c=>c.toLowerCase()).replace(/\.$/,'')+'.').join('\n')
 }
 
-export function syntaxTheory(item,block,fence,inline){
+export function syntaxTheory(item,block,fence,inline,lesson){
  const {title,lead,rows,note,code,out,ask,answer,columns}=item
  const terms=columns?
   [columns.map(inline).join(' | '),'--- | --- | ---',...rows.map(row=>row.join(' | '))].join('\n'):
   explainRows(rows,inline)
  return [
   '### '+title,lead,terms,note,
-  'Для опыта сохрани код в '+inline('example.sh')+' в отдельной пустой папке. В терминале из этой папки выполни '+inline(exampleCommand(item))+'.',
+  'Нажми **Запустить пример** в теории или выполни '+inline('./lab example '+lesson)+' из корня BashLab. Стенд выполнит этот пример отдельно от твоего '+inline('task.sh')+'.',
+  'Для самостоятельного запуска сохрани код в '+inline('example.sh')+' в отдельной пустой папке. В терминале из этой папки выполни '+inline(exampleCommand(item))+'.',
   block(code),'Ожидаемый вывод',fence('text',out),'**'+ask+'** '+answer
  ].join('\n\n')
 }

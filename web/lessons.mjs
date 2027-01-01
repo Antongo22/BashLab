@@ -72,7 +72,7 @@ course.forEach(([label,mins,summary,steps,,tip],i)=>{
   '## Теория','### С нуля · '+intro,concept,block(code),'Вывод примера',fence('text',stdout),why,
   '**Проверь себя.** '+ask,'**Ответ.** '+answerIntro,
   ...(firstSteps[i+1]?[firstStepsTheory(firstSteps[i+1],inline)]:[]),
-  syntaxTheory(syntax[i],block,fence,inline),
+  syntaxTheory(syntax[i],block,fence,inline,i+1),
   ...(id==='04'?[comparisons]:[]),
   ...(id==='05'?[streams]:[]),
   ...(id==='06'?[argumentTheory]:[]),

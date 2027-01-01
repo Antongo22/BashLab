@@ -22,7 +22,7 @@ class CourseTest(unittest.TestCase):
         old = Path.cwd()
         self.addCleanup(os.chdir, old)
         os.chdir(Path(tmp.name).resolve())
-        for name in ("lessons", "solutions", "starters", "tools"):
+        for name in ("lessons", "solutions", "starters", "tools", "examples"):
             shutil.copytree(ROOT / name, name)
         shutil.copytree("starters", "work")
         shutil.copy2(ROOT / "GUIDE.md", "GUIDE.md")
@@ -31,6 +31,18 @@ class CourseTest(unittest.TestCase):
         redirect = contextlib.redirect_stdout(buffer)
         redirect.__enter__()
         self.addCleanup(redirect.__exit__, None, None, None)
+
+    def test_editor_inputs_and_examples(self):
+        preview = webapp.api("inputs", dict(lesson="06", params=dict(args='api "a b" ""', stdin="  hi ")))
+        self.assertEqual(preview["args"], ("api", "a b", ""))
+        self.assertEqual(preview["stdin"], "  hi \n")
+        self.assertNotIn("changes", preview)
+        with self.assertRaises(webapp.Invalid):
+            webapp.api("inputs", dict(lesson="01", params=dict(args='"unclosed')))
+        original = webapp.api("lesson", {"lesson":"01"})
+        lab.run("example", "01", [])
+        self.assertEqual(webapp.api("lesson", {"lesson":"01"}), original)
+        self.assertEqual(passed(), [])
 
     def test_student_path(self):
         self.assertEqual(passed(), [])

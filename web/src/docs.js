@@ -1,3 +1,7 @@
+import {formatBash} from './bash-tokens.js'
+import {linkTable} from './linked-code.js'
+import {setupLessonPicker} from './lesson-picker.js'
+import {setupLessonView} from './lesson-view.js'
 import './docs.css'
 import {chapters,full,lessonPlan,sections,address} from './deck.js'
 import {setupVisuals} from './visuals.js'
@@ -40,7 +44,7 @@ export function setupDocs({icon,esc,openLesson,current,progress,results}){
   <button id="docShade" aria-label="Скрыть содержание"></button>
   <div class="d-work">
     <div class="d-top">
-     <div id="docTopic"></div>
+     <div class="d-context"><button id="docLessons" aria-haspopup="dialog" aria-controls="docPicker">${icon(ListTree,17)}Все уроки</button><div id="docTopic"></div></div>
      <div id="docSteps"></div>
     </div>
     <div id="docScroll">
@@ -48,6 +52,9 @@ export function setupDocs({icon,esc,openLesson,current,progress,results}){
     </div>
     <div class="d-foot">
      ${button('docPractice',Code2,'К практике')}
+     ${button('docParse',FileText,'Синтаксис')}
+     ${button('docOutput',SquareTerminal,'Запуск и вывод')}
+     ${button('docTheory',BookOpenText,'Теория')}
      ${button('docTerms',BookA,'Словарь')}
      ${button('docToggleNotes',NotebookPen,'Пояснение')}
      <div class="d-shortcuts"><kbd>←</kbd><kbd>→</kbd> Слайды <span id="docStepKeys"><kbd>↑</kbd><kbd>↓</kbd> Шаги</span> <kbd>A</kbd> Ответ <span id="docFullKeys"><kbd>F</kbd> Весь экран</span></div>
@@ -65,6 +72,20 @@ export function setupDocs({icon,esc,openLesson,current,progress,results}){
    <div id="termList"></div>
   </dialog>`
 
+ $('lessonSlides').innerHTML=icon(Presentation,16)+'<span class="long">Презентация урока</span><span class="short">Слайды</span>'
+ $('lessonSlides').onclick=()=>{detour=null;openFull(num(current()),3,true,true)}
+ const picker=setupLessonPicker({root,icon,esc,course,num,choose:id=>{
+  if(paced())detour={pos,show}
+  openFull(id,3,show)
+ }})
+ $('docLessons').onclick=()=>picker.open(num(entry().lesson))
+ const viewer=setupLessonView({root,icon,esc,formatCode})
+ $('docOutput').onclick=()=>viewer.open(entry().lesson,'output')
+ $('docTheory').onclick=()=>viewer.open(entry().lesson,'theory')
+ $('docParse').onclick=()=>expandTopic(show,num(entry().lesson),10)
+ $('docParse').title='Разбор синтаксиса (S)'
+ $('docOutput').title='Файлы, пример с нуля (B), запуск и вывод'
+ $('docTheory').title='Теория (T)'
  const normalize=text=>text.toLowerCase().replaceAll('ё','е')
  const dictionary=terms.map(([name,definition,keys])=>({
   keys:keys.map(normalize),text:normalize([name,definition,...keys].join(' ')),
@@ -94,14 +115,7 @@ export function setupDocs({icon,esc,openLesson,current,progress,results}){
  $('termSearch').oninput=showTerms
  $('termClose').onclick=()=>$('docDictionary').close()
 
- function formatCode(text){
-  return text.split('\n').map(line=>{
-   if(line.trim().startsWith('#'))return '<i>'+esc(line)+'</i>'
-   const key=line.match(/^(\s*\w+\b)(.*)$/)
-   const part=(key?key[2]:line).split(/(\$\w+|"[^"]*")/g).map((token,i)=>i%2?`<em>${esc(token)}</em>`:esc(token)).join('')
-   return (key?'<b>'+esc(key[1])+'</b>':'')+part
-  }).join('\n')
- }
+ function formatCode(text){return formatBash(text,esc)}
  function visual(v){
   const widget=visuals.html(v)
   if(widget)return widget
@@ -109,7 +123,7 @@ export function setupDocs({icon,esc,openLesson,current,progress,results}){
     <button aria-pressed="true" aria-controls="syntaxTable" id="syntaxExplain">Разбор</button>
     <button aria-pressed="false" aria-controls="syntaxCode" id="syntaxExample">Код и вывод</button>
    </div>
-   <div id="syntaxTable">${visual({type:'table',rows:v.rows})}</div>
+   <div class="syntax-table" id="syntaxTable">${visual({type:'table',rows:v.rows})}</div>
    <div class="d-code" id="syntaxCode" hidden>
     <div class="d-caption">${icon(FileText,17)}example.sh ${compact('docCopy',Copy,'Скопировать код примера')}</div>
     <pre>${formatCode(v.text)}</pre>
@@ -137,7 +151,7 @@ export function setupDocs({icon,esc,openLesson,current,progress,results}){
     return (lessonPlan[i-1]?.block!==page.block?`<h3>${part.title} · ${part.minutes} мин</h3>`:'')+
      `<button data-pos="${i}"><span>${num(i+1)}</span>${esc(page.title)}</button>`
    }).join(''):chapters.map(({title,id,section},i)=>(section?`<h3>${section}</h3>`:'')+
-    `<button data-topic="${id}"><span>${num(i+1)}</span>${esc(title)}</button>`).join('')
+    `<button data-topic="${id}"><span>${/^\d+$/.test(id)?id:icon(BookOpenText,15)}</span>${esc(title)}</button>`).join('')
   }
   for(const el of $('docTopics').querySelectorAll('button')){
    const active=paced()?+el.dataset.pos===pos:el.dataset.topic===item.id
@@ -145,7 +159,7 @@ export function setupDocs({icon,esc,openLesson,current,progress,results}){
   }
   const group=full.filter(p=>p.id===item.id)
   $('docTopic').innerHTML=paced()?`<span>Блок ${item.block+1} / ${sections.length}</span> ${esc(sections[item.block].title)}`:
-   `<span>Тема ${num(item.chapter+1)}</span> ${esc(chapter().title)}`
+   `<span>${/^\d+$/.test(item.id)?'Урок '+item.id:'Курс'}</span> ${esc(chapter().title)}`
   $('docSteps').innerHTML=paced()?`<span class="d-time">${icon(Clock3,16)} План · ${item.start}–${item.end} мин</span>
    <button id="docDeep">Вся тема ${icon(ArrowRight,15)}</button>`:
    group.map(page=>`<button data-step="${page.key}" aria-current="${page===item?'step':'false'}">${page.tab}</button>`).join('')
@@ -188,7 +202,7 @@ export function setupDocs({icon,esc,openLesson,current,progress,results}){
     <p id="docAnswer" hidden>${esc(item.answer)}</p>
    </div>`
   visuals.attach(item.visual,lesson=>exit(true,lesson))
-  if(paced()&&show){
+  if(show){
    // Put notes in the shorter column on slides with step controls.
    const slide=$('docPage').querySelector('.d-slide')
    if(slide.querySelector('.v-walk'))slide.querySelector('.d-visual').append($('docNotes'))
@@ -196,7 +210,12 @@ export function setupDocs({icon,esc,openLesson,current,progress,results}){
     slide.querySelector('.d-copy').append($('docNotes'))
   }
   if(item.visual.type==='syntax'){
+   const slide=$('docPage').querySelector('.d-slide')
+   slide.classList.add('code-focus')
+   slide.querySelector('.d-copy').insertAdjacentHTML('beforeend','<div class="linked-code"></div>')
+   linkTable(slide,item.lesson,{icon,esc,formatCode})
    function switchView(code){
+    slide.classList.toggle('show-output',code)
     $('syntaxTable').hidden=code
     $('syntaxCode').hidden=!code
     $('syntaxExplain').setAttribute('aria-pressed',!code)
@@ -252,6 +271,8 @@ export function setupDocs({icon,esc,openLesson,current,progress,results}){
   $('docToggleNotes').setAttribute('aria-pressed',notes)
  }
  function display(list,i,present,push=false){
+  viewer.close()
+  picker.close()
   if(!list[i])return
   if(root.hidden){
    returnTo=document.activeElement
@@ -271,6 +292,8 @@ export function setupDocs({icon,esc,openLesson,current,progress,results}){
   display(pages,i,show)
  }
  function hide(){
+  viewer.close()
+  picker.close()
   if(root.hidden)return
   if($('docDictionary').open)$('docDictionary').close()
   if(document.fullscreenElement===root)document.exitFullscreen().catch(()=>{})
@@ -295,9 +318,9 @@ export function setupDocs({icon,esc,openLesson,current,progress,results}){
   const idx=full.findIndex(p=>p.id===id&&p.key===key)
   display(full,idx<0?0:idx,present,push)
  }
- function expandTopic(present){
-  detour={pos,show}
-  openFull(entry().id,entry().key,present)
+ function expandTopic(present,id=entry().id,key=entry().key){
+  if(paced())detour={pos,show}
+  openFull(id,key,present)
  }
  function fromURL(){
   const plan=/^#(class|plan)(?:\/(\d+))?$/.exec(location.hash)
@@ -378,6 +401,7 @@ export function setupDocs({icon,esc,openLesson,current,progress,results}){
   if(notes)$('docNotes').scrollIntoView?.({block:'nearest'})
  }
  document.addEventListener('keydown',e=>{
+  if(viewer.key(e)||picker.key(e))return
   if(root.hidden||e.ctrlKey||e.altKey||e.metaKey)return
   const key=e.key
   if($('docDictionary').open){
@@ -394,10 +418,17 @@ export function setupDocs({icon,esc,openLesson,current,progress,results}){
   }else if(key==='ArrowRight'||key==='PageDown'||(key===' '&&e.target.tagName!=='BUTTON'))jump(pos+1)
   else if(key==='ArrowLeft'||key==='PageUp')jump(pos-1)
   else if(key==='ArrowDown'||key==='ArrowUp'){
-   if(!visuals.move(key==='ArrowDown'?1:-1))return
+   if(entry().visual.type==='syntax'&&!$('syntaxTable').hidden){
+    const rows=[...$('syntaxTable').querySelectorAll('tr:has(td)')]
+    const i=rows.indexOf(document.activeElement)
+    rows[Math.max(0,Math.min(rows.length-1,i+(key==='ArrowDown'?1:-1)))].focus()
+   }else if(!visuals.move(key==='ArrowDown'?1:-1))return
   }
   else if(key==='Home')jump(0)
   else if(key==='End')jump(pages.length-1)
+  else if(e.code==='KeyT')$('docTheory').click()
+  else if(e.code==='KeyB')viewer.open(entry().lesson,'bash')
+  else if(e.code==='KeyS')entry().visual.type==='syntax'?$('docOutput').click():expandTopic(show,num(entry().lesson),10)
   else if(e.code==='KeyF')screen()
   else if(e.code==='KeyG')$('docTerms').click()
   else if(e.code==='KeyA')toggleAnswer()

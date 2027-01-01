@@ -21,7 +21,11 @@ jobs:
           npm run build
           npm test
           git diff --exit-code -- ../lessons dist
+      - name: Verify the full course and the 90-minute lecture at 1280x720
+        working-directory: web
+        run: CHROME_BIN="$(command -v google-chrome)" npm run screen
       - name: Test scripts inside Docker
         run: |
           ./lab pull
+          python3 tools/record_examples.py --check
           python3 tools/test_lab.py

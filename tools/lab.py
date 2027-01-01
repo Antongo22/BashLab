@@ -1,5 +1,9 @@
 """CLI shared with the web editor."""
 import argparse
+import contextlib
+import io
+import json
+from mini import example
 from pathlib import Path
 import shlex
 import subprocess as sp
@@ -23,6 +27,9 @@ def customize(case, params):
 
 
 def run(action, n, params):
+    if action == "example":
+        expect(not params, "У примера свои входные данные.")
+        return example(n)
     expect(not params or action in ("run", "demo"), "Параметры применяются только к run и demo.")
     files = snapshot(n)
     script = Path("solutions", n, "task.sh").read_text() if action == "demo" else next(iter(files.values())).decode()
@@ -85,13 +92,15 @@ def run(action, n, params):
         if results[0]["code"]:
             print("Скрипт вернул ненулевой код. В сценариях отказа это ожидаемо.")
         print(f"Подробности в {output}. Для зачёта нажми «Проверить».")
+        return results[0]
 
 
 def main():
     parser = argparse.ArgumentParser(description="BashLab · интерфейс запускается через ./lab web")
-    parser.add_argument("action", choices=["run", "plan", "demo", "check", "status", "pull"])
+    parser.add_argument("action", choices=["run", "example", "plan", "demo", "check", "status", "pull"])
     parser.add_argument("lesson", nargs="?", type=int, choices=range(1,16))
     parser.add_argument("-e", action="append", default=[], metavar="имя=значение")
+    parser.add_argument("--web-result", action="store_true", help=argparse.SUPPRESS)
     args = parser.parse_args()
     if args.action == "pull":
         try:
@@ -107,7 +116,13 @@ def main():
     if not args.lesson:
         parser.error("Укажи номер урока от 1 до 15.")
     try:
-        run(args.action, f"{args.lesson:02}", args.e)
+        if args.web_result and args.action == "run":
+            # Keep structured results in the current job only, never on disk.
+            with contextlib.redirect_stdout(io.StringIO()) as output:
+                result = run("run", f"{args.lesson:02}", args.e)
+            print(json.dumps({"output": output.getvalue(), "result": result}, ensure_ascii=False))
+        else:
+            run(args.action, f"{args.lesson:02}", args.e)
     except (OSError, ValueError, sp.SubprocessError) as exc:
         sys.exit(f"✗ {exc}")
 

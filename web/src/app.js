@@ -1,3 +1,6 @@
+import {setupEditorFiles} from './editor-files.js'
+import {setupEditorHelp} from './editor-help.js'
+import {references,describeTreePath} from './file-tree-guide.js'
 import './style.css'
 import {setupDocs} from './docs'
 import {course} from './course'
@@ -8,19 +11,8 @@ import {history,defaultKeymap,historyKeymap,indentWithTab} from '@codemirror/com
 import {highlightSelectionMatches,searchKeymap} from '@codemirror/search'
 import {StreamLanguage} from '@codemirror/language'
 
-const bash = StreamLanguage.define({
- token(stream) {
-  if(stream.eatSpace()) return null
-  if(stream.match(/#.*/)) return 'comment'
-  if(stream.match(/"(?:[^"\\]|\\.)*"|'[^']*'/)) return 'string'
-  if(stream.match(/\$(?:\{[^}]*\}|\w+|[@*#?])/)) return 'propertyName'
-  if(stream.match(/[{};=|&<>()[\]]/)) return 'punctuation'
-  if(stream.match(/\d+\b/)) return 'number'
-  if(stream.match(/\b(?:if|then|else|elif|fi|exit|return|for|in|do|done|while|case|esac|function|set|trap|local|continue|break|printf|read|shopt)\b/)) return 'keyword'
-  stream.next()
-  return null
- }
-})
+import {bashTokens} from './bash-tokens.js'
+const bash=StreamLanguage.define(bashTokens)
 import {syntaxHighlighting,HighlightStyle,indentUnit,bracketMatching} from '@codemirror/language'
 import {tags} from '@lezer/highlight'
 import {PanelLeft,ChevronRight,BookOpen,Moon,Sun,Laptop,Check,Clock3,ListChecks,Lightbulb,ChevronLeft,ArrowRight,FileCode2,RotateCcw,Maximize2,Minimize2,Play,CircleCheck,Ellipsis,SquareTerminal,FolderOpen,Trash2,ChevronDown,ChevronUp,X,Copy,Settings2,BookOpenText,Square,LoaderCircle,CloudCheck,Cloud,Code2,CircleAlert,Info,Monitor,CheckCheck} from 'lucide'
@@ -58,6 +50,18 @@ function modal(title,content){
 function close(){$('modal').close()}
 function codebox(code){return `<pre><code>${esc(code)}</code></pre>`}
 function enhance(el){
+ if(el===$('reading')){
+  for(const node of el.querySelectorAll('code')){
+   const path='до/'+node.textContent
+   if(node.closest('pre,a')||!Object.hasOwn(lab.references,path))continue
+   const button=document.createElement('button')
+   button.className='input-link'
+   button.title='Открыть входной файл '+node.textContent
+   button.textContent=node.textContent
+   button.onclick=()=>switchFile(path)
+   node.replaceWith(button)
+  }
+ }
  el.querySelectorAll('pre').forEach(pre=>{
   const copy=document.createElement('button')
   copy.className='copy icon'
@@ -94,15 +98,35 @@ const highlight=HighlightStyle.define([
  {tag:[tags.comment],color:'#8997af',fontStyle:'italic'},
  {tag:[tags.punctuation,tags.separator,tags.operator,tags.meta],color:'#abbad6'}
 ])
+const selectionHelp=setupEditorHelp({icon,esc,
+ context:()=>({lesson:num(n),files:lab.files,references:lab.references,inputs:lab.inputs,observations:lab.observations}),
+ openSource(name,line){
+  if(loading||busy)return
+  switchFile(name)
+  const doc=editor.state.doc
+  const anchor=doc.line(Math.max(1,Math.min(line,doc.lines))).from
+  editor.dispatch({selection:{anchor},effects:EditorView.scrollIntoView(anchor,{y:'center'})})
+  editor.focus()
+ }
+})
+const editorFiles=setupEditorFiles({icon,esc,select:switchFile})
+let lastWork,scrolls={}
 function stateFor(name){
- return EditorState.create({doc:lab.files[name],extensions:[
+ const ref=lab.references[name]
+ return EditorState.create({doc:ref?ref.text:lab.files[name],extensions:[
+  selectionHelp.extension(name),
+  ref?[EditorState.readOnly.of(true),EditorView.editable.of(false),EditorView.contentAttributes.of({tabindex:'0','aria-readonly':'true'})]:[],
   lineNumbers(),highlightActiveLineGutter(),highlightActiveLine(),drawSelection(),history(),highlightSelectionMatches(),bracketMatching(),indentUnit.of('  '),
-  bash,syntaxHighlighting(highlight),
+  name.endsWith('.sh')?bash:[],syntaxHighlighting(highlight),
   keymap.of([{key:'Mod-s',run(){save().catch(report);return true}},{key:'Mod-Enter',run(){start('run');return true}},...defaultKeymap,...historyKeymap,...searchKeymap,indentWithTab]),
-  EditorView.lineWrapping,EditorView.darkTheme.of(true),EditorView.contentAttributes.of({'aria-label':'Редактор '+name,spellcheck:'false'}),
+  EditorView.lineWrapping,EditorView.darkTheme.of(true),EditorView.contentAttributes.of({'aria-label':'Редактор '+name,'aria-describedby':ref?'refMode refDescription selectionTip':'selectionTip',spellcheck:'false'}),
   EditorView.updateListener.of(u=>{
-   if(!u.docChanged)return
+   if(ref||!u.docChanged)return
    lab.files[name]=u.state.doc.toString()
+   if(lab.observations){
+    delete lab.observations
+    refreshReferences()
+   }
    updateSaved()
    clearTimeout(timer)
    timer=setTimeout(()=>save().catch(report),550)
@@ -110,17 +134,40 @@ function stateFor(name){
  ]})
 }
 function switchFile(name){
- if(!Object.hasOwn(lab.files,name))return
- if(editor&&file)states[file]=editor.state
+ if(!Object.hasOwn(lab.files,name)&&!Object.hasOwn(lab.references,name))return
+ selectionHelp.dismiss(editor)
+ if(name===file){editorFiles.activate(name);return}
+ if(editor&&file){states[file]=editor.state;scrolls[file]=editor.scrollSnapshot()}
  file=name
  const state=states[name]||stateFor(name)
  if(!editor)editor=new EditorView({state,parent:$('editor')})
- else editor.setState(state)
- html('fileTabs',Object.keys(lab.files).map(f=>`<button class="${f===file?'active':''}" title="${esc(f)}">${icon(FileCode2,16)}${esc(f)}</button>`).join(''))
- Array.from($('fileTabs').children).forEach((btn,i)=>btn.onclick=()=>switchFile(Object.keys(lab.files)[i]))
- const active=$('fileTabs').querySelector('.active')
- $('fileTabs').scrollLeft=active.offsetLeft-$('fileTabs').firstElementChild.offsetLeft
- $('type').textContent='Bash · Linux'
+ else{
+  editor.setState(state)
+  editor.dispatch({effects:scrolls[name]||EditorView.scrollIntoView(0,{y:'start'})})
+ }
+ const locked=!!lab.references[name]
+ if(!locked)lastWork=name
+ editorFiles.activate(name)
+ $('reset').disabled=busy||locked
+ $('refBar').hidden=!locked
+ if(locked){
+  $('backToWork').textContent='К работе · '+lastWork
+  $('backToWork').onclick=()=>switchFile(lastWork)
+  $('refDescription').textContent=describeTreePath(name,num(n))[1]+' «Запустить» использует work.'
+ }
+ $('type').textContent=name.endsWith('.sh')?'Bash':'Текст'
+}
+
+// Dynamic input and output snapshots never enter lab.files or autosave.
+function refreshReferences(){
+ if(file&&lab.references[file])switchFile('task.sh')
+ for(const name of Object.keys(lab.references)){
+  delete states[name]
+  delete scrolls[name]
+ }
+ lab.references=references(num(n),lab)
+ editorFiles.setFiles(num(n),Object.keys(lab.files),lab.references)
+ editorFiles.activate(file)
 }
 const dirty=()=>lab&&JSON.stringify(lab.files)!==lab.saved
 function updateSaved(){
@@ -219,7 +266,9 @@ function renderReading(){
   click('docExample',()=>docs.example(n,4))
   click('docMistake',()=>docs.example(n,5))
  }else if(tab===1){
-  html('reading',md.render(theory))
+  html('reading','<div class="lesson-links"><button id="theorySyntax">Разбор синтаксиса</button><button id="tryExample">Запустить пример</button></div>'+md.render(theory))
+  click('theorySyntax',()=>docs.example(n,10))
+  click('tryExample',()=>start('example'))
   const label=Array.from($('reading').querySelectorAll('p > strong:first-child')).find(el=>el.textContent==='Ответ.')
   if(label){
    const answer=label.parentElement,details=document.createElement('details')
@@ -231,13 +280,24 @@ function renderReading(){
   }
  }
  else {
-  html('reading',`<h2>Подсказка к уроку ${num(n)}</h2>${md.render(hint)}`)
+  html('reading',`<button class="secondary" id="hintSyntax">Разбор синтаксиса</button><h2>Подсказка к уроку ${num(n)}</h2>${md.render(hint)}`)
+  click('hintSyntax',()=>docs.example(n,10))
   if(lab.hasSolution){
    const next=$('reading').querySelector('p:last-child > a:only-child')?.parentElement
    const button=`<p><button class="secondary" id="answer" aria-haspopup="dialog">${icon(Code2)}Показать решение</button></p>`
    if(next)next.insertAdjacentHTML('beforebegin',button)
    else $('reading').insertAdjacentHTML('beforeend',button)
    click('answer',showAnswer)
+  }
+ }
+ if(tab===1){
+  $('reading').insertAdjacentHTML('afterbegin','<select id="jumpTheory" aria-label="Разделы теории"></select>')
+  const headings=Array.from($('reading').querySelectorAll('h3,h4'))
+  $('jumpTheory').innerHTML='<option value="">Разделы теории</option>'+headings.map((el,i)=>`<option value="${i}">${el.tagName==='H4'?'↳ ':''}${esc(el.textContent)}</option>`).join('')
+  $('jumpTheory').onchange=e=>{
+   const target=headings[e.target.value]
+   if(target)$('reading').scrollTop+=target.getBoundingClientRect().top-$('jumpTheory').getBoundingClientRect().bottom-12
+   else $('reading').scrollTop=0
   }
  }
  enhance($('reading'));$('reading').scrollTop=0
@@ -249,10 +309,10 @@ async function showAnswer(){
   const files=await api('solution',{lesson:num(n)})
   if(button!==$('answer')||loading||!$('docs').hidden||$('modal').open)return
   const code=Object.entries(files).map(([name,value])=>`<h3>${esc(name)}</h3>${codebox(value)}`).join('')
-  const target='Пример запустится в новом контейнере.'
-  modal('Решение · '+course[n-1][0],`<p>Сравни пример со своим кодом. Для зачёта вернись в редактор и нажми «Проверить».</p>
+  const target='Эталон запустится в новом контейнере.'
+  modal('Решение · '+course[n-1][0],`<p>Сравни решение со своим кодом. Для зачёта вернись в редактор и нажми «Проверить».</p>
    ${code}<p>${target} Твой код в редакторе сохранится.</p>
-   <button class="primary" id="demo">${icon(Play,16)}Запустить пример</button>`)
+   <button class="primary" id="demo">${icon(Play,16)}Запустить эталон</button>`)
   click('demo',()=>{close();start('demo')})
  }finally{button.disabled=false}
 }
@@ -266,7 +326,8 @@ function present(){
  $('pager').textContent=`${n} из 15`
  $('previous').disabled=n===1
  html('next',(n===15?'К итогам':'Следующий урок')+icon(ArrowRight,16))
- params={};renderNav();renderReading();file=null;states={}
+ params={};renderNav();renderReading();file=null;states={};scrolls={}
+ editorFiles.setFiles(num(n),Object.keys(lab.files),lab.references)
  switchFile(Object.keys(lab.files).sort().at(-1))
  updateSaved()
  lastOutput='';finalMessage='';refreshMenu();displayConsole(0);paintOutput()
@@ -280,7 +341,7 @@ async function go(index,initial=false){
  try{
   await save()
   const data=await api('lesson',{lesson:num(index)})
-  n=index;lab=data;lab.saved=JSON.stringify(data.files);tab=0
+  n=index;lab=data;lab.references=references(num(n),lab);lab.saved=JSON.stringify(data.files);tab=0
   localStorage.lastLesson=n
   if(!initial&&location.hash!=='#'+num(n))historyPush(n)
   present()
@@ -299,18 +360,29 @@ function validIndex(v){return +v>=1&&+v<=15&&Number.isInteger(+v)?+v:null}
 
 function refreshMenu(){
  html('extras',[
+  [icon(BookOpenText,16),'Запустить пример','example'],
   [ScrollIcon(),'Синтаксис · bash -n','plan'],
   [icon(Settings2,16),'Свои данные'+(Object.keys(params).length?' • '+Object.keys(params).length:''),'params']
  ].map(([svg,text,id])=>`<button id="opt-${id}">${svg}${text}</button>`).join(''))
+ click('opt-example',()=>start('example'))
  click('opt-plan',()=>start('plan'))
  click('opt-params',()=>{
   modal('Свои данные','<p>Переопредели ввод для кнопки «Запустить». Каждое поле на отдельной строке. Проверка и эталон используют данные урока.</p><p><code>args="student api" db</code> — два аргумента<br><code>args=</code> — без аргументов<br><code>stdin=Анна</code> — строка ввода<br><code>APP_ENV=test</code> и <code>PORT=9090</code> — окружение</p><textarea id="vars" spellcheck="false" rows="5" placeholder="args=portal"></textarea><button class="primary" id="setVars">Применить</button>')
   $('vars').oninput=()=>$('vars').setCustomValidity('')
   $('vars').value=Object.entries(params).map(([k,v])=>k+'='+v).join('\n')
-  click('setVars',()=>{
+  click('setVars',async()=>{
    const entries=$('vars').value.split('\n').filter(l=>l.trim()).map(line=>line.trimStart().match(/^([a-zA-Z_]\w*)=(.*)$/))
    if(entries.length>4||entries.some(e=>!e||!['args','stdin','APP_ENV','PORT'].includes(e[1])||e[2].length>500)){ $('vars').setCustomValidity('Укажи args, stdin, APP_ENV или PORT в формате имя=значение');$('vars').reportValidity();return }
-   params=Object.fromEntries(entries.map(e=>e.slice(1)))
+   const values=Object.fromEntries(entries.map(e=>e.slice(1)))
+   const current=lab
+   let inputs
+   try{inputs=await api('inputs',{lesson:num(n),params:values})}
+   catch(err){$('vars').setCustomValidity(err.message);$('vars').reportValidity();return}
+   if(current!==lab||!$('modal').open)return
+   params=values
+   lab.inputs=inputs
+   delete lab.observations
+   refreshReferences()
    close();refreshMenu();if(tab===0)renderReading()
    notice(entries.length?'Параметры применены':'Параметры очищены')
   })
@@ -344,11 +416,12 @@ function buttons(){
  html('run',busy?icon(Square,15)+'Остановить':icon(Play,16)+'Запустить')
  html('check',icon(CircleCheck,17)+'Проверить')
  $('run').classList.toggle('stop',busy)
- $('submit').disabled=$('check').disabled=$('reset').disabled=$('extra').disabled=busy
+ $('submit').disabled=$('check').disabled=$('extra').disabled=busy
+ $('reset').disabled=busy||!!lab?.references[file]
  $('run').disabled=busy&&!job
  $('editor').inert=busy
 }
-const labels={run:'Запуск',demo:'Эталон',check:'Проверка',plan:'Синтаксис · bash -n'}
+const labels={run:'Запуск',example:'Учебный пример',demo:'Эталон',check:'Проверка',plan:'Синтаксис · bash -n'}
 async function sync(){
  const state=await api('state')
  progress=state.passed;completed=state.completed
@@ -357,6 +430,11 @@ async function sync(){
 }
 async function start(action,existing=null){
  if(busy||loading||!lab)return
+ selectionHelp.dismiss(editor)
+ if(action==='run'&&lab.observations){
+  delete lab.observations
+  refreshReferences()
+ }
  busy=true;buttons()
  displayConsole(0)
  lastOutput='';finalMessage='';paintOutput()
@@ -373,6 +451,10 @@ async function start(action,existing=null){
    job=await api('job',{id:job.id})
   }while(true)
   const success=job.code===0
+  if(action==='run'&&success&&!existing&&job.result){
+   lab.observations=job.result
+   refreshReferences()
+  }
   finalMessage=`<div class="finish ${success?'green':'red'}">${icon(success?CircleCheck:CircleAlert,16)}${success?(action==='check'?'Урок пройден':labels[action]+' • готово'):(job.code<0?'Остановлено':'Проверь вывод выше')}${success&&action==='check'?'<button id="continue">Дальше →</button>':''}</div>`
   await sync()
   lab.outputs=await api('outputs',{lesson:num(n)})
@@ -464,6 +546,7 @@ click('clear',()=>{lastOutput=finalMessage='';displayConsole(0);paintOutput()})
 click('expand',()=>{const full=document.body.classList.toggle('full');html('expand',icon(full?Minimize2:Maximize2,18))})
 click('collapse',()=>{const collapsed=$('ide').classList.toggle('collapsed');html('collapse',icon(collapsed?ChevronUp:ChevronDown,17))})
 click('reset',()=>{
+ if(busy||!Object.hasOwn(lab.files,file))return
  modal('Вернуть заготовку?',`<p>Изменения в файле <code>${esc(file)}</code> будут заменены исходным кодом урока. Остальные файлы останутся прежними.</p><button class="primary" id="restore">Восстановить файл</button>`)
  click('restore',async()=>{
   close()
@@ -473,7 +556,9 @@ click('reset',()=>{
 })
 document.addEventListener('click',event=>{if(!event.target.closest('#extra'))$('extras').hidden=true})
 document.addEventListener('keydown',e=>{
+ if(!$('docs').hidden)return
  if(e.key==='Escape'){
+  if(selectionHelp.dismiss(editor)||editorFiles.dismiss())return
   $('extras').hidden=true
   if(!$('modal').open){
    document.body.classList.remove('drawer')
